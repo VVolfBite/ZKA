@@ -1,0 +1,52 @@
+\section*{Open Science}
+\label{sec:open-science}
+
+In accordance with the USENIX Security Symposium open science and artifact
+availability guidelines, we describe the artifacts associated with this work
+and their intended scope of use.
+
+\textbf{Artifact contents.}
+We provide an open-source artifact package that supports evaluation and
+reproducibility of the results reported in this paper.
+The artifacts include:
+(i) an implementation of the ZKDI verification framework, including the
+coordinator logic and layer-level proving components;
+(ii) scripts for running the experiments described in Section~\ref{sec:experiments};
+(iii) deployment and configuration scripts for distributed execution across
+multiple compute nodes; and
+(iv) documentation describing system requirements, setup steps, and commands
+needed to reproduce reported measurements.
+
+The artifact package is designed to reproduce the experimental results
+presented in this paper, including end-to-end proving and verification time,
+layer-wise breakdowns, proof sizes, and distributed overhead metrics.
+The artifacts are intended for research and evaluation purposes and are not
+advertised as a production-ready system.
+
+\textbf{Availability during review.}
+To preserve double-blind reviewing, the artifacts will be made available to
+reviewers via an anonymized repository at:
+
+\begin{center}
+\texttt{https://anonymous.example.com/zkdi-artifacts}
+\end{center}
+
+The repository includes a README that specifies supported platforms,
+software dependencies, and step-by-step instructions for reproducing the
+figures and tables in this paper.
+All experimental scripts are deterministic up to randomized protocol
+components, which are seeded as described in the documentation.
+
+\textbf{Security and responsible disclosure.}
+The released artifacts do not include tools intended to facilitate attacks,
+bypass security mechanisms, or compromise deployed systems.
+Any adversarial behaviors evaluated in this work are implemented solely to
+measure detection and fault localization within the ZKDI protocol and are not
+provided as reusable exploitation frameworks.
+We explicitly document the system and threat models under which the artifacts
+are intended to be used.
+
+\textbf{Post-acceptance release.}
+Upon acceptance, we will replace the anonymized repository with a publicly
+accessible version and provide a persistent link in the camera-ready paper,
+in accordance with USENIX artifact evaluation and reproducibility guidelines.

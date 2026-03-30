@@ -1,0 +1,86 @@
+\section{Related Work}
+
+Distributed and partitioned neural network inference has been extensively
+studied as a means to improve performance, scalability, and latency.
+Early systems explore model partitioning, pipeline parallelism, and
+distributed scheduling to accelerate inference across multiple devices or
+machines \cite{Distributed_DNN_Inference, DistriFusion, LSDDN, DDNNOC}.
+Subsequent work extends these ideas to practical deployment settings.
+Split inference partitions models across device, edge, and cloud resources to
+optimize latency, bandwidth, or energy consumption and has been widely
+studied in edge--cloud collaboration scenarios
+\cite{SplitInference_NearEdge, EdgeCloudPartitionSurvey}. Collaborative and
+decentralized inference further generalize this paradigm to heterogeneous or
+loosely coordinated environments, including peer-to-peer or community-driven
+compute platforms \cite{CollaborativeInferenceSurvey, Parallax}. While these
+systems significantly improve efficiency and scalability, they typically
+assume honest execution by all participating nodes and do not provide
+mechanisms to verify the correctness of intermediate or final inference
+results in the presence of faulty or malicious workers.
+
+To mitigate trust concerns in inference pipelines, prior work incorporates
+cryptographic protections or trusted execution mechanisms
+\cite{BontekoeKT25Verifiability}. Encrypted computation techniques, including
+homomorphic encryption and secure multi-party computation, are primarily
+designed to protect data confidentiality during inference and, depending on
+the protocol, may enforce correctness among participating parties under
+specific trust or collusion assumptions
+\cite{Gentry09FHE, GiladBachrach16CryptoNets, Lindell20MPC, Knott21CrypTen}.
+However, these approaches do not provide explicit verification that remote
+nodes faithfully execute the prescribed computation, nor do they yield
+publicly verifiable evidence of correctness for external users. Trusted
+execution environments (TEEs) isolate computation within
+hardware-protected enclaves and can attest to properties of the execution
+environment through remote attestation
+\cite{Schneider22SoKTEE, Munoz23TEESurvey}. Such guarantees, however, rely on
+strong hardware trust assumptions and trusted attestation chains, rather than
+cryptographic verification of the computation itself. As a result, neither
+encryption-based approaches nor TEE-based systems natively address the
+problem of publicly verifiable correctness for distributed inference across
+mutually untrusted nodes.
+
+Zero-knowledge proofs (ZKPs) provide a general cryptographic foundation for
+publicly verifiable computation, allowing a prover to convince a verifier of
+the correctness of a computation without revealing additional information
+\cite{GMR89}. Advances in succinct non-interactive arguments of knowledge
+(SNARKs), including Pinocchio \cite{Pinocchio13}, Groth16 \cite{Groth16}, and
+PLONK-style constructions \cite{PLONK19}, enable short proofs and efficient
+verification for large computations. More recent recursive and folding-based
+proof systems, such as Halo \cite{Halo19}, Nova \cite{Nova22}, and HyperNova
+\cite{HyperNova24}, further support compact end-to-end verification by
+allowing proofs to attest to the correctness of other proofs.
+
+Building on these primitives, zero-knowledge machine learning (zkML) applies
+ZKPs to certify that neural network inference outputs are computed correctly
+with respect to a given model, often while protecting model parameters and, in
+some cases, inputs. Prior work explores compiler-based approaches that
+translate neural network inference into general-purpose circuits, as well as
+specialized optimizations for common machine learning operations
+\cite{zkCNN, Mystique21}. More recent frameworks and toolchains, including
+ZKML \cite{ZKML}, \texttt{ezkl} \cite{ezkl}, zkLLM \cite{zkLLM24}, and
+ZKTorch \cite{ZKTorch25}, demonstrate the feasibility of applying zkML to
+increasingly complex models, including transformers and large language
+models. Despite this progress, most existing zkML systems adopt a centralized
+execution and proving abstraction, in which a single prover executes the
+entire inference computation and produces a monolithic proof. This
+abstraction fundamentally conflicts with distributed inference pipelines,
+where models are partitioned across multiple nodes and no single party
+observes the complete execution trace.
+
+Recent efforts explore related directions toward modular or partial
+\lgz{validation} in distributed settings, including slice-based validation and
+parallel splitting strategies \cite{DSperse25, psvCNN}. While these approaches
+offer insights into scaling \lgz{validation} or validating individual components,
+they do not provide a unified protocol that supports detection and
+localization of incorrect computation at intermediate stages while also
+producing a publicly verifiable end-to-end proof when all stages execute
+correctly.
+
+In contrast to prior work, ZKDI directly targets correctness-preserving
+distributed inference under zero-knowledge constraints. ZKDI bridges the gap
+between distributed execution and cryptographic verification by enabling
+stage-level validation to detect and localize faulty or malicious behavior,
+and by generating a succinct end-to-end proof when all inference stages
+behave honestly. This combination of fault localization and end-to-end
+verifiability distinguishes ZKDI from existing distributed inference,
+secure inference, and zkML systems.

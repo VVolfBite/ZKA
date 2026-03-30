@@ -1,0 +1,29 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\red{We presented ZKDI, a framework for \emph{verifiable distributed} neural network
+inference built on zero-knowledge proving components.}
+ZKDI enables verifiable computation across independently operated and mutually
+untrusted compute nodes by organizing proof generation around a coordinator that
+maintains a single global transcript, while delegating only layer-local,
+\red{witness-dependent work to compute nodes and composing stage-local proofs at
+the layer level.}
+
+A central contribution of ZKDI is a claim-chain protocol structure that provides
+\textbf{continuous verifiability} and \textbf{end-to-end proof integrity}.
+By exposing each layer boundary as a cryptographic interface, ZKDI supports
+stage-wise validation and fault localization during execution: the coordinator
+can check artifacts as they are produced and halt at the first inconsistency.
+When all stages validate, the same claim chain composes into a succinct end-to-end
+attestation that binds the declared model output to the committed model and the
+stated input under transcript-derived randomness.
+
+We implemented a prototype of ZKDI and evaluated it on multiple neural network
+architectures under distributed deployments.
+Our results show that ZKDI reliably detects adversarial behavior and achieves
+performance comparable to centralized zkML baselines, with only modest additional
+distributed coordination and communication overhead.
+Together, these results demonstrate that ZKDI offers a practical path to
+trustworthy verification of distributed inference without requiring trust in
+\red{individual compute nodes or collapsing execution back to a single centralized
+prover.}

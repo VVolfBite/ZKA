@@ -1,0 +1,111 @@
+% This is main.tex for ZKDI paper
+% Migrated to LLNCS template (Springer Computer Science proceedings)
+% Version 2.21 of 2022/01/12
+
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+% T1 fonts will be used to generate the final print and online PDFs,
+% so please use T1 fonts in your manuscript whenever possible.
+% Other font encondings may result in incorrect characters.
+
+\usepackage{graphicx}
+% Used for displaying a sample figure. If possible, figure files should
+% be included in EPS format.
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{romannum}
+\usepackage{url}
+\usepackage{amsthm}
+\usepackage{pifont}
+\usepackage{subcaption}
+
+% --- Algorithms ---
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+
+% --- Theorem environments ---
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+
+% --- Local macros ---
+\newcommand{\rom}[1]{\uppercase\expandafter{\romannumeral #1\relax}}
+\newcommand{\zyc}[1]{{\color{black} #1}}
+\newcommand{\lgz}[1]{{\color{black} #1}}
+\newcommand{\red}[1]{{\color{red} #1}}
+\newcommand{\blue}[1]{{\color{blue} #1}}
+\newcommand{\negl}{\operatorname{negl}}
+\newcommand{\name}{\textbf{ZKDI}\xspace}
+
+% If you use the hyperref package, please uncomment the following two lines
+% to display URLs in blue roman font according to Springer's eBook style:
+%\usepackage{color}
+%\renewcommand\UrlFont{\color{blue}\rmfamily}
+%\urlstyle{rm}
+
+\begin{document}
+
+\title{ZKDI: Verifiable Distributed Inference with Zero-Knowledge Proofs}
+
+%\titlerunning{Abbreviated paper title}
+% If the paper title is too long for the running head, you can set
+% an abbreviated paper title here
+
+\author{Anonymous Authors}
+
+\authorrunning{Anonymous et al.}
+% First names are abbreviated in the running head.
+% If there are more than two authors, 'et al.' is used.
+
+\institute{Anonymous Institution}
+
+\maketitle              % typeset the header of the contribution
+
+% --- Abstract ---
+% 旧写法保留（注释掉，避免与 sec/abstract_re.tex 里的 abstract 环境嵌套冲突）
+% \begin{abstract}
+% \input{sec/abstract_re}
+% 
+% \keywords{Zero-Knowledge Proofs \and Distributed Inference \and Verifiable Computation \and Machine Learning}
+% \end{abstract}
+
+\input{sec/abstract_re}
+
+% --- Paper body ---
+% Each input file already contains its own \section commands
+
+\input{sec/introduction_re}
+
+\input{sec/system_model_re}
+
+\input{sec/preliminaries_re}
+
+\input{sec/design_re}
+
+\input{sec/analysis_re}
+
+\input{sec/experiment_re}
+
+\input{sec/related_work_re}
+
+\input{sec/conclusion_re}
+
+% --- Appendices (optional) ---
+% \input{sec/ethical_re}
+% \input{sec/open_re}
+
+% --- Bibliography ---
+%
+% BibTeX users should specify bibliography style 'splncs04'.
+% References will then be sorted and formatted in the correct style.
+%
+\bibliographystyle{splncs04}
+\bibliography{bibliography}
+
+\end{document}

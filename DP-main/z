@@ -1,0 +1,117 @@
+刚刚的通过了 我们继续pooling      #[test]
+    fn maxpool2d_stepdata_roundtrip_preserves_proof() {
+        use crate::{
+            Context,
+            iop::verifier::verify,
+            layers::provable::{InferenceStep, InferenceTrace, ProvableModel},
+            padding::pad_model,
+            quantization::{InferenceObserver, strategy::ScalingStrategy},
+            tensor::Tensor,
+            Prover,
+        };
+        use rmp_serde::{from_slice, to_vec};
+        use std::collections::HashMap;
+        use transcript::BasicTranscript;
+
+        type E = GoldilocksExt2;
+
+        fn build_single_maxpool_model() -> ProvableModel<f32> {
+            use crate::layers::Layer;
+            use crate::padding::PaddingMode;
+            let input_shape = vec![1, 8, 8];
+            let mut model = ProvableModel::<f32>::new_from_input_shapes(
+                vec![input_shape],
+                PaddingMode::NoPadding,
+            );
+            let pool = Pooling::Maxpool2D(Maxpool2D::default());
+            let _node = model.add_consecutive_layer(Layer::Pooling(pool), None).unwrap();
+            model.route_output(None).unwrap();
+            model
+        }
+
+        // 1) Build float model then quantize + pad for proving
+        let float_model = build_single_maxpool_model();
+        let (quantized_model, md) = InferenceObserver::new().quantize(float_model).unwrap();
+        let model = pad_model(quantized_model).unwrap();
+
+        // Prepare input
+        let input_shape = model.input_shapes()[0].clone();
+        let float_input = Tensor::<f32>::new(vec![1, 8, 8], (0..64).map(|i| i as f32).collect());
+        let input = float_input.quantize(&md.input[0]).pad_next_power_of_two();
+
+        // 2) Run inference and centralized proving (ground truth)
+        let trace = model.run::<E>(&[input.clone()]).unwrap();
+        
+        // 3) Roundtrip each StepData and rebuild trace with roundtripped data
+        // This is the CORE test: does serialized/deserialized StepData produce valid proofs?
+        let mut roundtripped_steps = HashMap::new();
+        for (node_id, step) in trace.steps.iter() {
+            let bytes = to_vec(&step.step_data).expect("serialize step_data");
+            let roundtrip_step_data: crate::layers::provable::StepData<Element, E> =
+                from_slice(&bytes).expect("deserialize step_data");
+            
+            // Reconstruct InferenceStep with roundtripped StepData
+            let roundtripped_step = InferenceStep {
+                op: step.op,
+                step_data: roundtrip_step_data,
+            };
+            roundtripped_steps.insert(*node_id, roundtripped_step);
+        }
+
+        // Build trace with roundtripped StepData (reusing input/output from original)
+        let trace_roundtrip = InferenceTrace {
+            steps: roundtripped_steps,
+            input: trace.input.clone(),
+            output: trace.output.clone(),
+        };
+        
+        let io = trace.to_verifier_io();
+        let mut tr1: BasicTranscript<E> = BasicTranscript::new(b"maxpool");
+        let ctx = Context::<E>::generate(&model, None).expect("ctx");
+        
+        // 4) Prove original trace
+        let mut prover1: Prover<'_, E, BasicTranscript<E>> = Prover::new(&ctx, &mut tr1);
+        let proof1 = prover1.prove(trace).expect("prove original trace");
+
+        // 5) Prove roundtripped trace
+        let mut tr2: BasicTranscript<E> = BasicTranscript::new(b"maxpool");
+        let mut prover2: Prover<'_, E, BasicTranscript<E>> = Prover::new(&ctx, &mut tr2);
+        let proof2 = prover2.prove(trace_roundtrip).expect("prove roundtripped trace");
+
+        // 6) Verify that roundtripped proof is valid (core test of Phase 0)
+        let mut vt: BasicTranscript<E> = BasicTranscript::new(b"maxpool");
+        verify::<_, _>(ctx, proof2, io, &mut vt)
+            .expect("Roundtripped StepData produced invalid proof - serialization is broken!");
+    }  报错了 running 1 test
+thread 'layers::pooling::tests::maxpool2d_stepdata_roundtrip_preserves_proof' panicked at C:\Users\Administrator\Desktop\CodeTest\DeepProveX\mpcs\src\util\merkle_tree.rs:52:30:
+index out of bounds: the len is 0 but the index is 0
+stack backtrace:
+   0: std::panicking::begin_panic_handler
+             at /rustc/c94848c046d29f9a80c09aae758e27e418a289f2/library\std\src\panicking.rs:681
+   1: core::panicking::panic_fmt
+             at /rustc/c94848c046d29f9a80c09aae758e27e418a289f2/library\core\src\panicking.rs:75
+   2: core::panicking::panic_bounds_check
+             at /rustc/c94848c046d29f9a80c09aae758e27e418a289f2/library\core\src\panicking.rs:273
+   3: zkml::commit::precommit::Context<goldilocks::structs::GoldilocksExt2>::generate<goldilocks::structs::GoldilocksExt2>
+             at .\src\commit\precommit.rs:138
+   4: zkml::iop::context::Context<goldilocks::structs::GoldilocksExt2>::generate<goldilocks::structs::GoldilocksExt2>
+             at .\src\iop\context.rs:215
+   5: zkml::layers::pooling::tests::maxpool2d_stepdata_roundtrip_preserves_proof
+             at .\src\layers\pooling.rs:1094
+   6: zkml::layers::pooling::tests::maxpool2d_stepdata_roundtrip_preserves_proof::closure$0
+             at .\src\layers\pooling.rs:1026
+   7: core::ops::function::FnOnce::call_once<zkml::layers::pooling::tests::maxpool2d_stepdata_roundtrip_preserves_proof::closure_env$0,tuple$<> >     
+             at C:\Users\Administrator\.rustup\toolchains\nightly-2024-12-06-x86_64-pc-windows-msvc\lib\rustlib\src\rust\library\core\src\ops\function.rs:250
+   8: core::ops::function::FnOnce::call_once
+             at /rustc/c94848c046d29f9a80c09aae758e27e418a289f2/library\core\src\ops\function.rs:250
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test layers::pooling::tests::maxpool2d_stepdata_roundtrip_preserves_proof ... FAILED
+
+failures:
+
+failures:
+    layers::pooling::tests::maxpool2d_stepdata_roundtrip_preserves_proof
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.30s
+
+error: test failed, to rerun pass `--lib`

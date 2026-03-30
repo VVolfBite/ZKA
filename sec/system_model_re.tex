@@ -1,0 +1,48 @@
+
+\section{System and Threat Model}
+\label{sec:system-threat}
+
+\subsection{System Model}
+\label{sec:system-model}
+
+\lgz{We consider a distributed inference deployment where inference is executed first and \name generates an end-to-end proof \emph{post hoc} for the completed execution. \red{Concretely, \name organizes proving around stage boundaries: each node retains the local execution state of its assigned stages, while a coordinating prover composes stage-local proof material into a globally verifiable proof.} The system involves three entities: compute nodes, a coordinating prover, and an external verifier, all operating under an immutable public configuration $\texttt{ctx}$ (model specification and protocol/PCS parameters).}
+
+\lgz{\textbf{Compute nodes.}
+Each compute node $\mathcal{N}_i$ executes one or more stages of the forward model and retains the corresponding layer-local execution witness \red{(e.g., intermediate activations and layer-specific auxiliary values)}. During \emph{proving}, $\mathcal{N}_i$ serves as a worker that, given an incoming boundary claim and transcript-derived challenges, computes and returns the witness-dependent layer artifacts \red{required by the stage protocol}. Importantly, $\mathcal{N}_i$ has no control over Fiat--Shamir challenge generation and cannot update the global transcript.}
+
+\lgz{\textbf{Coordinating prover.}
+The coordinating prover $\mathcal{P}$ maintains a single global Fiat--Shamir transcript $\mathsf{Tr}$ and drives the proving procedure in reverse layer order. For each stage $t$ (Algorithm~\ref{alg:zkdi-interface}), $\mathcal{P}$ derives transcript-bound challenges from $\mathsf{Tr}$, requests artifacts from the responsible node, checks the layer relation under $\texttt{ctx}$, appends accepted messages to $\mathsf{Tr}$, and deterministically derives the next boundary claim for the preceding stage. The resulting layer proof fragments are accumulated into $\pi_{\mathsf{e2e}}$.}
+
+\lgz{\textbf{Verifier.}
+The external verifier $\mathcal{V}$ receives $(\pi_{\mathsf{e2e}},\mathsf{Tr},\mathcal{C}_0)$, re-derives all Fiat--Shamir challenges from $\mathsf{Tr}$, and accepts iff all layer proofs and the final input anchoring are valid under $\texttt{ctx}$.}
+
+\lgz{The proving procedure is organized around stage boundaries: each intermediate activation (in MLE form) is summarized by a boundary claim $\mathcal{C}=(\mathbf{r},v)$ at a transcript-bound point $\mathbf{r}$. Starting from the declared model output, the coordinating prover $\mathcal{P}$ walks layers in reverse order, derives layer-specific Fiat--Shamir challenges from the global transcript $\mathsf{Tr}$, and checks the layer-local artifacts returned by the responsible compute node to ensure the public layer semantics are satisfied and the current claim is correctly linked to the preceding one. \red{Thus, ZKDI combines distributed witness ownership with centralized claim coordination: local stages supply the evidence for their own computation, while the coordinator ensures that all accepted stages form one consistent end-to-end proof chain.} The transcript is updated only after a layer passes, which fixes the next claim point; compute nodes have no control over challenge or point generation and can only supply witness-dependent artifacts, so any incorrect behavior is caught at the first inconsistent layer. If all layers pass, $\mathcal{P}$ outputs an end-to-end proof $\pi_{\mathsf{e2e}}$ and transcript $\mathsf{Tr}$ that the external verifier $\mathcal{V}$ can validate non-interactively by re-deriving challenges from $\mathsf{Tr}$ under $\texttt{ctx}$.}
+
+
+\subsection{Threat Model}
+\label{sec:threat-model}
+
+\lgz{\textbf{Communication and cryptographic assumptions.}
+We assume authenticated and integrity-protected channels between parties (messages can be read but cannot be forged or modified in transit). We do not assume confidentiality of protocol messages. Cryptographic security relies on the standard assumptions for the instantiated proof ingredients and the Fiat--Shamir transform (Section~\ref{sec:preliminaries}).}
+
+\lgz{\textbf{Trust assumptions.}
+We separate trust assumptions by role:}
+\begin{itemize}
+  \item \lgz{\textbf{External verifier $\mathcal{V}$ (trusted).}
+  $\mathcal{V}$ is trusted to run the public verification algorithm correctly and to accept/reject \emph{only} based on proof validity. $\mathcal{V}$ is not assumed to have any secret information beyond the public configuration $\texttt{ctx}$.}
+
+  \item \lgz{\textbf{Coordinating prover $\mathcal{P}$ (untrusted but assumed available).}
+  $\mathcal{V}$ does \emph{not} trust $\mathcal{P}$ for correctness: even if $\mathcal{P}$ deviates from the prescribed workflow, any incorrect or inconsistent proof/transcript should be rejected by $\mathcal{V}$. At the same time, we assume \emph{availability} of a coordinating prover instance---i.e., that some $\mathcal{P}$ runs the protocol to completion to assemble an end-to-end proof and, when possible, identify inconsistent artifacts.}
+
+  \item \lgz{\textbf{Compute nodes $\mathcal{N}_i$ (untrusted).}
+  Compute nodes may be faulty or adversarially controlled. They may return malformed, inconsistent, or fabricated layer-local artifacts, and may collude by sharing local execution witnesses.}
+\end{itemize}
+
+\lgz{\textbf{Adversary model.}
+We consider a Byzantine probabilistic polynomial-time adversary $\mathcal{A}$ that controls an arbitrary subset of compute nodes and may additionally induce arbitrary deviations by the coordinating prover $\mathcal{P}$. Corrupted parties observe all public protocol messages and transcript-derived challenges, may adapt their messages based on the current transcript state, and may collude across nodes.}
+
+\lgz{\textbf{Security goal (inference soundness).}
+For any such adversary $\mathcal{A}$, the probability that $\mathcal{V}$ accepts an end-to-end proof for an incorrect inference execution is negligible in the security parameter. Equivalently, except with negligible probability, acceptance implies that the claimed output is consistent with a correct execution of the model under the agreed public configuration $\texttt{ctx}$.}
+
+\lgz{\textbf{Out of scope.}
+We focus on verifying inference correctness. We do not consider denial-of-service attacks, side-channel leakage, physical compromise of compute nodes, or violations of the setup-time public configuration. The availability of $\mathcal{P}$ (e.g., ensuring progress in the presence of arbitrary aborts) is outside the scope of this work. Protecting the confidentiality of intermediate activations or execution witnesses from $\mathcal{P}$ or $\mathcal{V}$ is also outside the scope of this work.}

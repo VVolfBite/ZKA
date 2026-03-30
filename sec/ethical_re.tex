@@ -1,0 +1,63 @@
+\section*{Ethical Considerations}
+\label{sec:ethics}
+
+ZKDI is a systems and cryptography study of how to \emph{verify} distributed neural
+network inference in the presence of mutually untrusted compute nodes.
+The work does not involve human subjects, user studies, or the collection of
+personal data.
+Nevertheless, verifiable inference changes the assurance and accountability
+surface of ML deployments, so we explicitly discuss potential misuse,
+deployment risks, and how we mitigate them.
+
+\textbf{Scope of guarantees.}
+ZKDI certifies that a claimed inference output is consistent with a specified
+model and a fixed public configuration under the stated threat model.
+It does \emph{not} certify that the model is accurate, fair, unbiased, or safe to
+use, nor does it prevent a model owner from deploying a harmful model.
+To reduce the risk of over-claiming, we clearly separate (i) correctness of
+computation from (ii) desirability of the model and task, and we document the
+assumptions required for security (e.g., trusted verification, authenticated
+channels, and the soundness/binding of underlying proof components).
+
+\textbf{Stakeholders.}
+Stakeholders include (i) end users who rely on inference outputs, (ii) model
+owners and service providers operating distributed inference pipelines, (iii)
+cloud and infrastructure providers hosting compute nodes, and (iv) the research
+community working on trustworthy ML and verifiable computation.
+
+\textbf{Potential harms and misuse.}
+There are several ways this technology could be misused or misunderstood.
+First, a verifiable-inference certificate could be misrepresented as evidence of
+model quality or fairness; this is incorrect because ZKDI addresses only
+computational correctness under a fixed configuration.
+Second, added cryptographic work can increase resource usage and energy
+consumption if deployed indiscriminately.
+Third, operators might overestimate what the protocol guarantees (e.g., assuming
+it prevents denial-of-service, side channels, or confidentiality leakage of
+intermediate activations), which could lead to unsafe operational decisions.
+Finally, while ZKDI strengthens integrity against Byzantine compute nodes, it does
+not protect against a malicious model provider that chooses bad model parameters
+or a harmful task specification at setup time.
+
+\textbf{Mitigations and responsible release.}
+We take several steps to reduce these risks.
+(1) We precisely state the system and threat models and explicitly list
+out-of-scope threats, to prevent readers from overgeneralizing the security
+claims.
+(2) The released artifacts are intended for research and evaluation rather than
+production deployment, and we document configuration choices and limitations that
+matter for security and performance.
+(3) We do not release tooling intended to facilitate attacks or bypass existing
+security controls; our evaluation injects deviations only to measure detection,
+not to provide an exploitation framework.
+(4) Because ZKDI increases compute and communication costs, we report overhead
+metrics and discuss when the added assurance is likely to be justified.
+
+\textbf{Why publication is appropriate.}
+We believe the benefits outweigh the risks.
+Distributed inference is increasingly common, and integrity failures (whether due
+to faults or malicious behavior) can have real consequences in safety- and
+decision-critical settings.
+By enabling fault detection and localization and by providing an end-to-end
+integrity attestation under clearly stated assumptions, ZKDI contributes to the
+broader goal of building trustworthy computing systems.

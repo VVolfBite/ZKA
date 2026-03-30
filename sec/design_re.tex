@@ -1,0 +1,551 @@
+\section{ZKDI Design}
+\label{sec:zkdi-design}
+
+% =========================
+% Design: System Overview (for Fig.~\ref{fig:frame})
+% =========================
+\subsection{System Overview}
+\label{sec:design-overview}
+
+\lgz{\name is a verification framework for distributed inference: the deployment
+first executes inference, and \name runs \emph{after} execution to \emph{prove}
+that the produced output is consistent with the public model specification.
+\blue{Its key idea is to let each compute node contribute layer-scoped artifacts from
+its local execution, while a coordinating prover composes these artifacts into a
+single end-to-end proof under one global Fiat--Shamir transcript.}
+\red{Its key idea is to organize proof generation around stage-local witnesses:
+each compute node contributes layer-scoped artifacts from its local execution,
+and a coordinating prover composes these artifacts into a single end-to-end
+proof under one global Fiat--Shamir transcript.}
+\lgz{These artifacts are witness-dependent and may include witness-derived
+intermediate values required by the layer protocol.}}
+
+\lgz{\red{At a high level, \name separates the design problem into three
+interacting layers. First, each operator is equipped with a local proving
+interface that specifies what relation must be certified for that operator.
+Second, each distributed stage stores the concrete witness material generated
+during execution, including intermediate activations, shape information, and
+any operator-specific auxiliary values. Third, a global composition layer
+maintains one transcript and one claim chain across the whole pipeline, so that
+the local certificates produced by different stages can be linked into a single
+end-to-end proof.}}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Pic/framework-2.png}
+    \caption{Overview of the ZKDI framework in a distributed inference deployment. \zyc{(explain the process use \ding{172} \ding{173}...)} }
+    \label{fig:frame}
+\end{figure*}
+
+\lgz{As shown on the left of Fig.~\ref{fig:frame}, inference proceeds in the
+forward direction across nodes, producing intermediate activations.
+After inference completes, \name starts a claim-driven proving procedure that
+runs in reverse layer order: it starts from a claim on the declared model output
+and repeatedly proves one layer at a time until reaching the model input, while
+maintaining a single transcript throughout.
+\blue{Operationally, this is a distributed proving workflow in which stage-local
+artifacts are checked and composed across layers.}
+\red{Operationally, \name proceeds as a stage-by-stage certification workflow:
+for each stage, the coordinator fixes the current claim and transcript-derived
+randomness, the owning node answers with witness-dependent artifacts for that
+stage, and the accepted result is converted into the next claim for the
+preceding stage. In this way, distributed execution is reconciled with
+end-to-end public verifiability through a single transcript-consistent
+verification flow.}}
+
+\lgz{\red{This yields a natural three-level hierarchy. At the bottom is the
+\emph{operator level}: dense, convolution, activation, pooling, and requant
+operators each have their own proving context and proof format. In the middle
+is the \emph{stage level}: the owner of a stage keeps the concrete execution
+state needed by the stage prover, including inputs, outputs, shape metadata,
+and any auxiliary witness material such as convolution-specific intermediate
+values. At the top is the \emph{composition level}: the coordinator maintains a
+single transcript, fixes challenges and evaluation points, invokes the
+appropriate stage owner, and converts the validated result of one stage into
+the incoming claim of the previous stage. This top level is precisely where
+\name differs most clearly from a centralized prover.}}
+
+\lgz{\red{The hierarchy also clarifies the internal structure of our design.
+Dense layers reduce linear consistency to sumcheck and weight-opening checks;
+activation and requant layers combine lookup proofs with continuity checks that
+bind local output claims to the surrounding claim chain; pooling layers combine
+algebraic constraints with range validation; convolution layers produce
+FFT-, Hadamard-, and opening-related proof material together with auxiliary
+witness data. These local proof fragments are heterogeneous, but \name makes
+them composable by exposing a common stage interface and embedding them into the
+same transcript-driven claim chain.}}
+
+\lgz{The right side of Fig.~\ref{fig:frame} zooms into one basic proving unit
+between the coordinating prover and the node that owns the current layer (shown
+as Node~B). The unit is repeated across layers (and nodes) and consists of seven
+steps aligned with \ding{172}--\ding{178}:}
+
+\lgz{\textbf{(\ding{172}).} The coordinating prover fixes the current
+output-side boundary claim $\mathcal{C}_{\mathsf{out}}=(\mathbf{r}_y,v_y)$ for
+this layer.}
+
+\lgz{\textbf{(\ding{173}).} The coordinating prover derives the
+layer-specific Fiat--Shamir challenges from the current transcript state and the
+current claim.}
+
+\lgz{\textbf{(\ding{174}).} The owning compute node runs the layer-local
+proving computation under the public layer context and the derived challenges.}
+
+\lgz{\textbf{(\ding{175}).} The compute node returns the required
+layer-local artifacts to the coordinating prover.}
+
+\lgz{\textbf{(\ding{176}).} The coordinating prover checks the returned
+artifacts for consistency and appends the accepted messages to the transcript.}
+
+\lgz{\textbf{(\ding{177}).} Using the updated transcript, the
+coordinating prover finalizes this layer, records a layer proof fragment, and
+derives the next (input-side) boundary claim
+$\mathcal{C}_{\mathsf{in}}=(\mathbf{r}_x,v_x)$.}
+
+\lgz{\textbf{(\ding{178}).} The coordinating prover propagates
+$\mathcal{C}_{\mathsf{in}}$ to the preceding layer and repeats \ding{172}--\ding{178} until
+reaching the model input, yielding a single end-to-end proof and transcript for
+non-interactive verification.}
+
+\lgz{\red{Steps \ding{172}--\ding{178} can also be read as the core interface of
+the ZKDI protocol. Steps \ding{172} and
+\ding{173} belong to the coordinator: they determine the public statement to be
+checked next and fix all transcript-derived randomness. Steps \ding{174} and
+\ding{175} belong to the stage owner: using its cached local witness, it runs
+the local stage prover and returns the layer-specific messages, openings,
+and auxiliary evaluations required by that layer. Step \ding{176} is again
+coordinator-side: it checks that the returned material is consistent with the
+current claim and transcript state before appending anything to the global
+transcript. Finally, Steps \ding{177} and \ding{178} convert an accepted local
+check into the next global boundary claim.}}
+
+\lgz{\red{This role split explains why \name can support both fault localization
+and end-to-end attestation within one workflow. Because every stage is checked
+before the transcript advances to the next claim, an invalid artifact is caught
+at the first inconsistent stage in reverse verification order. Conversely, when
+all stages pass, the accepted local fragments are already aligned under one
+global transcript and therefore directly compose into a succinct end-to-end
+proof.}}
+
+\subsection{Layer-Specific Instantiations}
+\label{sec:layer-instantiations}
+
+\lgz{We now shift from the workflow view in Section~\ref{sec:design-overview} to a
+protocol view: Algorithm~\ref{alg:zkdi-interface} specifies the role-oriented
+template that \name follows to generate an end-to-end proof from a completed
+distributed inference run.}
+
+\lgz{\red{Before giving the concrete layer instantiations, we summarize the
+generic interface shared by all layers in \name. Each layer is
+associated with a public \emph{layer context}, which fixes shape metadata,
+public parameters, and any identifiers for committed model weights or lookup
+tables. During execution, the responsible worker retains a \emph{step-local
+witness record} containing the actual inputs, outputs, and auxiliary proving
+data for that layer. During proving, the coordinator provides the current
+boundary claim together with transcript-derived challenges, and the worker
+returns a \emph{layer proof fragment} plus the information needed to derive the
+preceding claim. Thus, although different layer types use different proof
+ingredients, they all fit the same role-oriented template:
+\[
+(\text{layer context},\ \text{step-local witness},\ \text{incoming claim})
+\longrightarrow
+(\text{layer proof fragment},\ \text{outgoing claim}).
+\]
+This common template is what makes it possible to replace a monolithic prover
+by a distributed collection of stage owners without changing the final
+verification interface seen by the external verifier.}}
+
+\lgz{\red{Algorithm~\ref{alg:zkdi-interface} captures this common structure in a
+role-oriented form. The key point is that the algorithm does not assume that
+any single party holds the full inference trace. Instead, it assumes only that
+the current stage owner can answer queries about its own stage under a public
+context and transcript-fixed randomness. This distinction is crucial in
+distributed inference: witness ownership is local, but correctness must still
+be certified globally. The algorithm therefore isolates the only globally
+stateful object, namely the transcript and the induced claim chain, at the
+coordinator, while leaving witness-dependent computation to the corresponding
+compute node.}}
+
+\begin{algorithm}[H]
+\caption{Role-oriented verification interface of \name (high level)}
+\label{alg:zkdi-interface}
+\begin{algorithmic}[1]
+\Require Immutable public configuration $\texttt{ctx}$; ordered stages $L_1,\ldots,L_T$; stage-to-node assignment $\mathsf{owner}(\cdot)$; output-side claim $\mathcal{C}_T$ (derived from declared model output)
+\Ensure End-to-end proof object $\pi_{\mathsf{e2e}}$, global transcript $\mathsf{Tr}$, and terminal claim $\mathcal{C}_0$
+
+% -------------------- Coordinating prover --------------------
+\Statex
+\textbf{Coordinating prover $\mathcal{P}$}
+\State $\mathsf{Tr} \gets \mathsf{Init}(\texttt{ctx})$
+\State $\pi_{\mathsf{e2e}} \gets \emptyset$
+\For{$t = T$ \textbf{down to} $1$}
+    \State $\rho_t \gets \mathsf{FS}(\mathsf{Tr}, \mathsf{tag}=t)$ \Comment{and any layer-specific challenges derived from $\mathsf{Tr}$}
+    \State $N_t \gets \mathsf{owner}(L_t)$
+    \State $\mathsf{Artifacts}_t \gets \mathsf{WorkerProve}(N_t, L_t, \mathcal{C}_t, \rho_t, \texttt{ctx})$
+    \State $\mathsf{ok} \gets \mathsf{CheckAndAppend}(\mathsf{Tr}, L_t, \mathcal{C}_t, \mathsf{Artifacts}_t, \rho_t, \texttt{ctx})$
+    \If{$\neg \mathsf{ok}$}
+        \State \Return $\bot$ \Comment{abort on first inconsistency}
+    \EndIf
+    \State $(\pi_t, \mathcal{C}_{t-1}) \gets \mathsf{FinalizeLayer}(L_t, \mathcal{C}_t, \mathsf{Artifacts}_t, \mathsf{Tr}, \texttt{ctx})$
+    \State $\pi_{\mathsf{e2e}} \gets \pi_{\mathsf{e2e}} \cup \{\pi_t\}$
+\EndFor
+\State \Return $(\pi_{\mathsf{e2e}}, \mathsf{Tr}, \mathcal{C}_0)$
+
+\vspace{0.6em}
+
+% -------------------- Compute node --------------------
+\Statex
+\textbf{Compute node $N_t$}
+\Statex \Comment{\textbf{Key constraint:} $N_t$ does \emph{not} choose challenges/points; it only computes under given $\rho_t$.}
+\Function{\textsc{WorkerProve}}{$N_t, L_t, \mathcal{C}_t, \rho_t, \texttt{ctx}$}
+    \State $\mathsf{msg}_t \gets \mathsf{ProverMessages}(L_t, \mathcal{C}_t, \rho_t, \texttt{ctx}, w_t)$
+    \State $\mathsf{open}_t \gets \mathsf{OpeningsAndAuxEvals}(L_t, \mathcal{C}_t, \rho_t, \texttt{ctx}, w_t)$
+    \State $\mathsf{frag}_t \gets \mathsf{NextClaimFragment}(L_t, \mathcal{C}_t, \rho_t, \texttt{ctx}, w_t)$ \Comment{optional}
+    \State \Return $\mathsf{Artifacts}_t \gets (\mathsf{msg}_t, \mathsf{open}_t, \mathsf{frag}_t)$
+\EndFunction
+
+\vspace{0.6em}
+
+% -------------------- External verifier --------------------
+\Statex
+\textbf{External verifier $\mathcal{V}$}
+\Function{\textsc{VerifyE2E}}{$\texttt{ctx}, \mathsf{Tr}, \pi_{\mathsf{e2e}}, \mathcal{C}_0$}
+    \State \Return $\mathsf{Accept}$ iff $\mathsf{Verify}(\texttt{ctx}, \mathsf{Tr}, \pi_{\mathsf{e2e}}, \mathcal{C}_0)=1$
+\EndFunction
+
+\end{algorithmic}
+\end{algorithm}
+
+
+\lgz{\textbf{Coordinating prover $\mathcal{P}$.}
+Algorithm~\ref{alg:zkdi-interface} assigns $\mathcal{P}$ the sole authority to
+maintain the global Fiat--Shamir transcript $\mathsf{Tr}$ and orchestrate reverse-order
+proof generation. In each iteration $t=T,\ldots,1$, $\mathcal{P}$ derives transcript-bound
+challenges $\rho_t$ from $\mathsf{Tr}$ (lines 4--6), requests layer-local artifacts from
+the owner $N_t$ via \textsc{WorkerProve} (line 7), checks and appends the accepted
+messages to $\mathsf{Tr}$ via \textsc{CheckAndAppend} (line 8), and then finalizes the
+layer via \textsc{FinalizeLayer} to obtain the layer proof fragment $\pi_t$ and the next
+boundary claim $\mathcal{C}_{t-1}$ (line 12), which is accumulated into
+$\pi_{\mathsf{e2e}}$ (line 13).}
+
+\lgz{\textbf{Compute node $N_t$.}
+The procedure \textsc{WorkerProve} captures the node-side responsibilities (lines 17--22):
+given $(L_t,\mathcal{C}_t,\rho_t,\texttt{ctx})$, $N_t$ uses its layer-local witness $w_t$
+to compute witness-dependent artifacts (prover messages, queried openings/evaluations, and
+optional claim fragments). The protocol grants $N_t$ no authority to generate Fiat--Shamir
+challenges, choose transcript-bound points, or update $\mathsf{Tr}$; it can only supply
+candidate artifacts that are accepted iff they pass $\mathcal{P}$'s transcript-consistent
+checks.}
+
+\lgz{\textbf{External verifier $\mathcal{V}$.}
+\textsc{VerifyE2E} (lines 26--28) is non-interactive: $\mathcal{V}$ re-derives challenges
+from the provided transcript $\mathsf{Tr}$ and accepts iff the verification procedure
+succeeds under the public configuration $\texttt{ctx}$.}
+
+\lgz{In the following subsections, we instantiate this template for each layer type by
+detailing the certified relation and the layer-specific artifacts and checks.}
+\lgz{\red{Although the instantiated protocols differ substantially in their
+internal proof ingredients, they play analogous roles in the end-to-end
+architecture. Linear layers such as dense and convolution mainly transform an
+output-side claim into an input-side claim by certifying algebraic consistency
+with public parameters. Nonlinear or discretizing layers such as activation,
+pooling, and requantization additionally need to show that the claimed outputs
+respect operator-specific constraints, often through lookup- or
+constraint-oriented subarguments. In all cases, however, the end result is the
+same: a locally certified transition from one boundary claim to the preceding
+one.}}
+% =========================================================
+% Layer-Specific Instantiations (protocol text for layers)
+% =========================================================
+
+\subsubsection{Dense Layer Proving Protocol}
+
+\lgz{\red{Dense layers illustrate the simplest form of stage composition in
+\name. They are linear, parameterized, and structurally well aligned with the
+claim-chain view: starting from a claim on the layer output, the protocol
+reduces correctness to an algebraic relation involving the public weight matrix
+and a derived claim on the layer input. This makes dense layers the canonical
+example of how a local certificate both validates one stage and prepares the
+statement to be checked at the previous stage.}}
+
+\lgz{
+A dense layer takes an input activation vector $\mathbf{x}$ and produces an output activation vector
+\begin{equation}
+\label{eq:dense-infer}
+\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b},
+\end{equation}
+where $\mathbf{W}$ and $\mathbf{b}$ are fixed model parameters. In distributed inference, the stage owner $\mathcal{N}_t$
+locally computes $\mathbf{y}$ from $\mathbf{x}$ and retains the layer-local witness needed for proving.
+}
+
+\lgz{
+In ZKDI proving, the objective is to certify that the incoming output-side claim $\mathcal{C}_{t}=(\mathbf{r}_{y},v_{y})$
+with $v_{y}=\tilde{y}(\mathbf{r}_{y})$ is consistent with Eq.~\ref{eq:dense-infer}. Writing $\tilde{x},\tilde{y},\tilde{b}$
+for the MLEs of $\mathbf{x},\mathbf{y},\mathbf{b}$ and $\tilde{W}$ for the MLE of $\mathbf{W}$, the certified identity is
+\begin{equation}
+\label{eq:dense-matvec-mle}
+\lgz{
+v_{y}-\tilde{b}(\mathbf{r}_{y})
+\;=\;
+\sum_{\mathbf{u}\in\{0,1\}^{m}}
+\tilde{W}(\mathbf{r}_{y},\mathbf{u})\cdot \tilde{x}(\mathbf{u}) .
+}
+\end{equation}
+}
+
+\lgz{
+\textbf{Compute node $\mathcal{N}_t$} answers transcript-bound queries using its local witness. In our prototype,
+$\mathcal{N}_t$ returns the witness-derived evaluations required by Eq.~\ref{eq:dense-matvec-mle}, including the bias
+evaluation $v_b=\tilde{b}(\mathbf{r}_y)$ and the claimed bias-free matvec value corresponding to the right-hand side.
+These evaluations are then consumed by the coordinating prover's sumcheck-based certification under transcript-derived randomness.
+}
+
+\lgz{
+\textbf{Coordinating prover $\mathcal{P}$} uses transcript-derived randomness to produce and validate the dense-layer
+proof. Concretely, it checks the returned sumcheck transcript against the claimed sum (after accounting for the bias
+term at $\mathbf{r}_y$), and obtains the transcript-bound point $\mathbf{r}_x$ from the sumcheck reduction. Using the
+validated final-round evaluations, $\mathcal{P}$ records the layer proof in $\pi_{\mathsf{e2e}}$, updates the global
+transcript, and emits the input-side claim for the preceding stage, namely the evaluation of $\tilde{x}$ at
+$\mathbf{r}_x$.
+}
+
+
+\subsubsection{Activation Layer Proving Protocol}
+
+\lgz{\red{Activation layers highlight a different aspect of the ZKDI design.
+Unlike linear layers, their main difficulty is not parameterized linear
+aggregation but enforcing that the output values respect a fixed nonlinear rule.
+Accordingly, the local proof fragment must do two things at once: certify the
+activation semantics and preserve continuity with the global claim chain so that
+the activation output being checked is exactly the one referenced by the
+incoming boundary claim.}}
+
+\lgz{
+An activation layer applies a fixed nonlinearity $f:\mathbb{F}\rightarrow\mathbb{F}$ element-wise, mapping
+$\mathbf{x}\in\mathbb{F}^n$ to $\mathbf{y}\in\mathbb{F}^n$ with $y_i=f(x_i)$. In distributed inference, the stage owner
+$\mathcal{N}_t$ locally computes
+\begin{equation}
+\label{eq:act-infer}
+y_i = f(x_i)\quad\text{for all } i\in[n],
+\end{equation}
+and retains the local witness pairs $(x_i,y_i)$ needed for proving.
+}
+
+\lgz{
+In ZKDI proving, the objective is to certify that the activation outputs are consistent with the public specification of $f$,
+and that the output values used in this certification are bound to the same committed output polynomial $\tilde{y}$
+referenced by the incoming claim $\mathcal{C}_{t}=(\mathbf{r}_{y},v_{y})$ with $v_{y}=\tilde{y}(\mathbf{r}_{y})$.
+}
+
+\lgz{
+\textbf{Compute node $\mathcal{N}_t$} provides witness-derived artifacts for the activation check. In our prototype, this
+includes answering the transcript-bound query at $\mathbf{r}_y$ by returning the output evaluation needed to validate
+$v_y=\tilde{y}(\mathbf{r}_y)$. The remaining activation-table lookup proof is instantiated by the coordinating prover
+under transcript-derived randomness.
+}
+
+\lgz{
+\textbf{Coordinating prover $\mathcal{P}$} drives the activation-layer proof under transcript-derived randomness. It generates
+and checks a lookup argument against the public activation table, obtaining an input-side claim for $\tilde{x}$ and a claim
+for the lookup’s output column, and then performs a continuity (same-polynomial) check binding the lookup output-column claim
+to the incoming claim $\mathcal{C}_{t}$, ensuring both refer to the same committed $\tilde{y}$. Upon success, $\mathcal{P}$
+records the layer proof in $\pi_{\mathsf{e2e}}$, updates the global transcript, and emits the input-side claim for the
+preceding stage as the evaluation of $\tilde{x}$ at the transcript-derived point $\mathbf{r}_{x}$.
+}
+
+
+\subsubsection{Convolution Layer Proving Protocol}
+
+\lgz{\red{Convolution layers are the most witness-rich stages in our design and
+therefore best illustrate why stage-local witness ownership matters. A
+convolution stage does not merely expose inputs and outputs; it also generates
+auxiliary intermediate data induced by the chosen arithmetization, such as
+FFT-domain encodings, pointwise products, and clearing-related values. In
+\name, these remain local to the stage owner during execution and are used only
+when that stage is later queried during proving. This is precisely the kind of
+operator for which stage-local witness retention is essential in a distributed
+setting.}}
+
+\lgz{
+A convolution layer is a structured linear transformation with weight sharing. Let $\mathbf{X} \in \mathbb{F}^{k_x \times n_x \times n_x}$
+denote the input tensor, $\mathbf{W} \in \mathbb{F}^{k_w \times k_x \times n_w \times n_w}$ the convolution kernel, and
+$\mathbf{Y} \in \mathbb{F}^{k_w \times n_x \times n_x}$ the output tensor. In distributed inference, the stage owner $\mathcal{N}_t$
+locally computes
+\begin{equation}
+\label{eq:conv-infer}
+\mathbf{Y} = \mathsf{Conv}(\mathbf{X},\mathbf{W}) + \mathbf{b}.
+\end{equation}
+In our implementation, $\mathcal{N}_t$ additionally retains intermediate values from the FFT-based execution, including padded-domain
+encodings and frequency-domain products.
+}
+
+\lgz{
+In ZKDI proving, the objective is to certify that the incoming output-side claim $\mathcal{C}_{t}=(\mathbf{r}_{Y},v_{Y})$ with
+$v_{Y}=\tilde{Y}(\mathbf{r}_{Y})$ is consistent with Eq.~\ref{eq:conv-infer}. Our protocol instantiates this check via an FFT
+arithmetization: after padding to the FFT domain, convolution reduces to pointwise products in the frequency domain followed by an inverse FFT.
+Concretely, for each output channel, the protocol enforces the (batched) identity
+\begin{equation}
+\label{eq:conv-fft-form}
+\lgz{
+\mathbf{Y}-\mathbf{b}
+\;\equiv\;
+\mathsf{iFFT}\!\Big(\sum_{c\in[k_x]} \mathsf{FFT}(\mathbf{X}_c)\odot \mathsf{FFT}(\mathbf{W}_{\bullet,c})\Big)
+\quad\text{()}.
+}
+\end{equation}
+In addition, because padded execution may introduce ``garbage'' outside the true output region, the protocol enforces a public clearing
+constraint via a Hadamard check against a public $0$--$1$ clearing tensor.
+}
+
+\lgz{
+\textbf{Compute node $\mathcal{N}_t$} provides witness-derived artifacts required by the convolution check. In our prototype,
+this consists of answering the transcript-bound query by returning the output evaluation $v_Y=\tilde{Y}(\mathbf{r}_Y)$ (with
+$\mathbf{r}_Y$ aligned to the output MLE dimension when needed). The remaining FFT-based certification is then instantiated
+by the coordinating prover under transcript-derived randomness.
+}
+
+\lgz{
+\textbf{Coordinating prover $\mathcal{P}$} aggregates these artifacts and checks them using randomness derived solely from the global transcript.
+Concretely, it checks the public clearing constraint, validates the inverse-FFT consistency for Eq.~\ref{eq:conv-fft-form}, and checks the
+accompanying batched FFT/consistency proofs that bind the frequency-domain witnesses to the committed time-domain tensors and the public kernel.
+Upon success, $\mathcal{P}$ records the convolution-layer proof in $\pi_{\mathsf{e2e}}$, updates the global transcript, and emits the input-side
+claim for the preceding stage as the evaluation of $\tilde{X}$ at the transcript-derived point $\mathbf{r}_{X}$.
+}
+
+
+\subsubsection{Pooling Layer Proving Protocol}
+
+\lgz{\red{Pooling layers illustrate how \name handles operators whose semantics
+are combinatorial rather than purely linear. Here the local stage proof must
+show not only that the claimed output is compatible with the input window, but
+also that it is the correct extremal value under the pooling rule. As in the
+activation case, the local argument must therefore combine operator-specific
+constraints with continuity checks that tie the local result back to the
+incoming output-side claim.}}
+
+\lgz{
+A pooling layer aggregates each pooling window by selecting its maximum element. In distributed inference, the stage owner $\mathcal{N}_t$
+locally computes max-pooling outputs over fixed-size windows (e.g., $2\times2$) and retains the layer-local witness needed for proving.
+}
+
+\lgz{
+In ZKDI proving, the objective is to certify that the incoming output-side claim $\mathcal{C}_{t}=(\mathbf{r}_{y},v_{y})$ with
+$v_{y}=\tilde{y}(\mathbf{r}_{y})$ is consistent with max-pooling. Our protocol enforces (i) upper-boundedness and (ii) attainment via
+algebraic constraints over difference witnesses $d_{i,j}=y_i-x_{i,j}$, and binds all subchecks to the same committed output polynomial
+$\tilde{y}$ referenced by $\mathcal{C}_t$ via a continuity check.
+}
+
+\lgz{
+\textbf{Compute node $\mathcal{N}_t$} answers transcript-bound queries on the committed output. In our prototype, the worker side returns
+the output evaluation $v_y=\tilde{y}(\mathbf{r}_y)$ (with $\mathbf{r}_y$ aligned to the output MLE dimension when needed), which is used
+to validate the incoming claim against the committed output polynomial.
+}
+
+\lgz{
+\textbf{Coordinating prover $\mathcal{P}$} uses transcript-derived randomness to produce and validate the pooling-layer proof. It checks the
+range-lookup and zerocheck/sumcheck-style subproofs, performs the continuity (same-polynomial) check tying the pooling proof to the incoming
+claim $\mathcal{C}_t$, records the layer proof in $\pi_{\mathsf{e2e}}$, updates the transcript, and emits the input-side claim for the
+preceding stage.
+}
+
+
+\subsubsection{Requantization Layer Proving Protocol}
+
+\lgz{\red{Requantization layers play a similar architectural role, but for
+quantized arithmetic rather than pooling semantics. Their purpose in the
+end-to-end design is twofold: they preserve bounded numerical ranges needed by
+the quantized model, and they provide a formally checkable interface between
+adjacent stages whose internal numerical scales may differ. This makes
+requantization particularly important for claim-chain composition in practical
+quantized inference pipelines.}}
+
+\lgz{
+Requantization stabilizes intermediate value ranges in quantized inference by applying a fixed scaling rule to each element. In distributed
+inference, the stage owner $\mathcal{N}_t$ locally computes the output vector according to the public requant rule and retains the layer-local
+witness needed for proving.
+}
+
+\lgz{
+In ZKDI proving, the objective is to certify that the incoming output-side claim $\mathcal{C}_{t}=(\mathbf{r}_{y},v_{y})$ with
+$v_{y}=\tilde{y}(\mathbf{r}_{y})$ is consistent with the requant rule. Our protocol introduces a bounded remainder witness $r$ (and its limb
+representation) to express the shift-and-round relation algebraically, and binds the output values used in the check to the same committed output
+polynomial $\tilde{y}$ referenced by $\mathcal{C}_t$ via a continuity check.
+}
+
+\lgz{
+\textbf{Compute node $\mathcal{N}_t$} answers transcript-bound queries on the committed output. In our prototype, the worker side returns the
+output evaluation $v_y=\tilde{y}(\mathbf{r}_y)$ (with $\mathbf{r}_y$ aligned to the output MLE dimension when needed), which is used to validate
+the incoming claim against the committed output polynomial.
+}
+
+\lgz{
+\textbf{Coordinating prover $\mathcal{P}$} uses transcript-derived randomness to produce and validate the requant-layer proof. It checks the
+range-lookup subproofs for the limb-encoded remainder constraints, performs the continuity (same-polynomial) check tying the internal output-column
+claim to the incoming claim $\mathcal{C}_t$, records the layer proof in $\pi_{\mathsf{e2e}}$, updates the transcript, and emits the input-side
+claim for the preceding stage.
+}
+
+\subsection{Putting It Together: End-to-End Proof Composition}
+\label{sec:proof-composition}
+
+\lgz{\red{Taken together, the five layer protocols above show the main design
+principle of \name: heterogeneity at the operator level, uniformity at the
+composition level. Different operators require different local witnesses and
+different proof ingredients, but each of them exports the same abstract effect
+on the global proof state: it consumes the current output-side boundary claim,
+certifies the stage-specific relation under transcript-derived randomness, and
+produces the preceding input-side claim. This abstraction is what allows a
+distributed inference pipeline with diverse operators to be verified through one
+unified end-to-end protocol.}}
+
+\lgz{
+We now explain how the layer protocols in Section~\ref{sec:layer-instantiations} compose into a single end-to-end object.
+ZKDI maintains a backward claim chain: each layer protocol consumes a boundary claim about the layer output, checks the
+layer-specific relation using transcript-bound randomness and node-provided artifacts, and deterministically produces the
+next boundary claim about the layer input.
+}
+
+\lgz{
+Formally, for a model with layers $L_1,\ldots,L_T$ and activations $\mathbf{a}_0,\ldots,\mathbf{a}_T$, ZKDI maintains a
+current claim
+\begin{equation}
+\label{eq:claim-chain}
+\mathcal{C}_t=(\mathbf{r}_t,v_t),
+\qquad
+v_t=\tilde{a}_t(\mathbf{r}_t),
+\end{equation}
+which binds the activation encoding to a transcript-fixed evaluation point. Starting from the declared output claim
+$\mathcal{C}_T$, the coordinating prover processes layers in reverse order: for each $L_t$, it requests layer-local proof
+material from the responsible node, checks the corresponding layer relation (as instantiated in
+Section~\ref{sec:layer-instantiations}), and appends all accepted messages to the global transcript. The updated transcript
+then fixes the next evaluation point $\mathbf{r}_{t-1}$ and hence the next claim $\mathcal{C}_{t-1}$.
+}
+
+\lgz{
+The end-to-end proof is the ordered list of per-layer proof fragments together with the final transcript state,
+\begin{equation}
+\label{eq:e2e-proof}
+\pi_{\mathsf{e2e}} = (\pi_T,\pi_{T-1},\ldots,\pi_1),
+\end{equation}
+where each $\pi_t$ contains the messages and commitment openings required to certify the layer-specific checks under
+transcript-derived challenges. The external verifier replays the same transcript-driven verification using
+$(\texttt{ctx},\mathsf{Tr},\pi_{\mathsf{e2e}})$, sequentially validating $\pi_T,\pi_{T-1},\ldots,\pi_1$ and updating the
+current claim accordingly, and finally anchors the terminal claim $\mathcal{C}_0$ to the declared model input at
+$\mathbf{r}_0$.
+}
+
+\lgz{\red{This composition rule is also the point where the three design layers
+introduced earlier meet. The operator layer determines the local relation to be
+checked inside each $\pi_t$; the stage layer determines which node can supply
+the witness-dependent material needed to produce that fragment; and the
+composition layer determines how $\pi_t$ changes the global claim state from
+$\mathcal{C}_t$ to $\mathcal{C}_{t-1}$. The end-to-end proof therefore should
+not be viewed as an opaque bundle of local proofs, but as a transcript-ordered
+certificate that each stage-to-stage transition in the distributed execution is
+valid.}}
+
+\lgz{
+Because challenge generation and evaluation points are fixed by the transcript, a compute node can only influence the
+protocol by returning artifacts. Any inconsistency is detected at the first layer where the artifacts fail the
+layer-specific checks, in which case the coordinating prover aborts and no end-to-end proof is produced.
+}

@@ -1,0 +1,298 @@
+\section{Experiments}
+\label{sec:experiments}
+
+This section evaluates ZKDI in a distributed deployment and answers three
+questions aligned with our contributions.
+First, can ZKDI provide verifiable computation across independently and mutually
+untrusted nodes, and reliably detect adversarial behavior?
+Second, does the claim-chain workflow deliver \emph{continuous verifiability}
+(fail-fast checking with fault localization) together with \emph{end-to-end proof
+integrity}?
+Third, does ZKDI incur only modest overhead compared to centralized zkML
+baselines while preserving end-to-end scalability?
+
+\subsection{Experimental Setup}
+\label{sec:exp-setup}
+
+We evaluate ZKDI on a cluster of cloud virtual machines.
+Each distributed worker node provides a 4-core CPU and 16\,GB RAM, and nodes
+communicate over a private 1\,Gbps network.
+We do not use GPUs or trusted execution environments; all inference execution and
+proof generation run on commodity CPUs.
+
+Our prototype is implemented in Rust.
+The proving backend follows a Sumcheck/GKR-style workflow and uses BaseFold
+polynomial commitments, adapted from an existing open-source GKR implementation
+and extended to support distributed execution, proof verification, and cross-node
+composition.
+Models are exported to ONNX prior to evaluation.
+Inputs and reference outputs are serialized to ensure consistent interchange
+across components.
+Unless otherwise noted, each configuration is run five times and we report
+averages of wall-clock measurements.
+
+\subsection{Workloads, Baseline and Metrics}
+\label{sec:exp-method}
+
+\textbf{Workloads and scaling.}
+We study three model families: \textsc{MLP}, \textsc{COVID-CNN}, and
+\textsc{CIFAR-CNN}.
+For each family we instantiate three parameter-scale variants
+(\emph{base}/\emph{4x}/\emph{16x}) by increasing depth and parameter count.
+The concrete parameter counts are determined by the benchmark variants used in
+our codebase (Table~\ref{tab:model-scales}).
+For \textsc{MLP}, scaling increases depth while keeping hidden width fixed at 200
+(base: 4 dense blocks; 4x: 16 dense blocks; 16x: 64 dense blocks).
+For the CNN families, the base/4x/16x variants correspond to separately exported
+ONNX models with increasing parameter counts.
+
+\begin{table}[t]
+\centering
+\caption{Model scale variants used in the performance comparison.}
+\label{tab:model-scales}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l l r}
+\toprule
+\textbf{Family} & \textbf{Scale} & \textbf{Parameters} \\
+\midrule
+\textsc{MLP} & base / 4x / 16x & $\sim$122k / $\sim$488k / $\sim$1952k \\
+\textsc{CIFAR-CNN} & base / 4x / 16x & $\sim$62k / $\sim$247k / $\sim$988k \\
+\textsc{COVID-CNN} & base / 4x / 16x & $\sim$1460k / $\sim$5828k / $\sim$23313k \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Distributed mapping.}
+For each model configuration, we partition the network into contiguous layer
+segments mapped to different nodes.
+Compute nodes execute their assigned inference segments and provide the
+corresponding layer-local witness access.
+A coordinator maintains a single transcript-consistent view of the protocol,
+runs the prove/verify steps in a fixed order, and composes the resulting
+claims/proofs into an end-to-end certificate.
+We vary the number of worker nodes with model scale (4/8/12 workers) to avoid
+obvious under-utilization or saturation, while keeping the cryptographic
+protocol identical across settings.
+
+\textbf{Baseline.}
+We compare against a standard zkML pipeline (\textsc{ZKML}) under identical
+inference semantics.
+ZKDI is evaluated in the distributed setting (4/8/12 worker nodes plus a
+coordinator), while \textsc{ZKML} is executed in a local, single-node setting.
+
+\textbf{Metrics.}
+Across all experiments we log prover wall-clock time, verifier time, and proof
+size.
+For distributed settings we additionally record the communication overhead
+attributable to ZKDI (claims/proofs and coordination payload), reported
+separately from the activation traffic required by inference.
+To evaluate adversarial robustness, we inject protocol deviations at a designated
+node and record whether verification detects the fault; we also record the first
+verification step that fails, which corresponds to fault localization in the
+claim-chain workflow.
+
+\subsection{Results}
+\label{sec:exp-results}
+
+\subsubsection{Correctness and Robustness}
+\label{sec:exp-validity}
+
+\textbf{Semantic equivalence with zkML baselines.}
+We implemented distributed, layer-level proving for the core operators used in
+our workloads, including dense (fully-connected), activation, convolution, and
+pooling layers.
+To validate that ZKDI proves the \emph{same} inference semantics as a standard
+zkML pipeline, we conduct semantic equivalence tests on three representative
+networks: \textsc{MLP}, \textsc{CIFAR-CNN}, and \textsc{COVID-CNN}.
+For each network, we export an identical ONNX model and use identical input
+instances.
+We then generate proofs using both ZKDI and \textsc{ZKML} and perform
+cross-validation: each proof is verified successfully by its corresponding
+verifier, and the claimed inference outputs are consistent across the two
+systems.
+Across all tested models and inputs, all cross-validation checks succeed.
+This confirms that ZKDI preserves inference semantics while reorganizing proving
+into the claim-driven workflow described in the design section.
+
+\textbf{Detecting adversarial behavior under untrusted compute nodes.}
+We next evaluate whether ZKDI detects protocol deviations introduced by a
+malicious compute node.
+We consider four representative behaviors:
+(1) \texttt{CorruptCtx} (tampering with the immutable configuration \texttt{ctx}),
+(2) \texttt{CorruptClaim} (corrupting a claim evaluation value to shortcut
+computation),
+(3) \texttt{FakeProof} (attempting to prove using a random \texttt{ctx} to forge a
+proof), and
+(4) \texttt{RandomClaim} (emitting a random claim that does not follow the
+protocol).
+In each trial, after receiving the configuration, a designated malicious node
+randomly selects one behavior and applies it during proving.
+We run 1000 Monte Carlo trials in total; all attacks are detected by verification
+(detection rate $=100\%$).
+Table~\ref{tab:attack-detection} reports the distribution of attempted attacks
+and the corresponding detection results.
+
+These outcomes directly reflect the trust boundary enforced in our system design.
+Compute nodes only supply candidate witness-dependent artifacts, while the
+coordinator deterministically derives Fiat--Shamir challenges from a single
+transcript and checks algebraic consistency before accepting any artifact into
+the transcript.
+As analyzed in Section~\ref{sec:analysis-distributed}, any deviation that would
+change the computation makes at least one layer relation unsatisfiable under the
+transcript-bound challenges, causing verification to fail.
+
+\newcommand{\attacklabel}[1]{\scalebox{0.9}[1]{\bfseries #1}}
+\newcommand{\attackname}[1]{\scalebox{0.9}[1]{{\ttfamily\bfseries #1}}}
+
+\begin{table}[t]
+\centering
+\caption{Detection results under four malicious behaviors (1000 Monte Carlo trials).}
+\label{tab:attack-detection}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabular}{p{0.35\columnwidth} r r r}
+\toprule
+\attacklabel{Attack} & \textbf{Trials} & \textbf{Detected} & \textbf{Success Rate} \\
+\midrule
+\attackname{CorruptCtx}\newline
+Modify \texttt{ctx} (malicious)   & 274 & 274 & 100\% \\
+
+\attackname{CorruptClaim}\newline
+Corrupt claim (simplified)       & 237 & 237 & 100\% \\
+
+\attackname{FakeProof}\newline
+Random \texttt{ctx} proof (forge) & 248 & 248 & 100\% \\
+
+\attackname{RandomClaim}\newline
+Random claim (deviation)         & 241 & 241 & 100\% \\
+\midrule
+\textbf{Total} & \textbf{1000} & \textbf{1000} & \textbf{100\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Continuous verifiability in practice.}
+Beyond mere detection, ZKDI's claim-chain workflow is designed to fail fast and
+localize faults to the earliest failing stage in verification order.
+In our experiments, once a deviation is introduced, verification halts at the
+first layer whose consistency checks fail, matching the continuous-verifiability
+guarantee analyzed in Section~\ref{sec:analysis-continuous}.
+Operationally, this corresponds to the coordinator's per-layer consistency
+checks (e.g., sumcheck/lookup/zerocheck/same-polynomial checks) rejecting the
+first inconsistent artifact before it can be incorporated into the transcript.
+Thus, the same mechanism that ensures soundness also enables stage-wise fault
+localization during distributed execution.
+
+\subsubsection{End-to-End Performance and Scalability}
+\label{sec:exp-performance}
+
+We next compare the performance of ZKDI against \textsc{ZKML} under identical
+inference semantics.
+Figure~\ref{fig:e2e-prover} reports end-to-end proving time and end-to-end
+verification time.
+Across model families, as the parameter scale increases from \emph{base} to
+\emph{4x} and \emph{16x}, both proving and verification times increase sharply.
+Importantly, ZKDI and \textsc{ZKML} exhibit consistent scaling trends, indicating
+that ZKDI preserves the same underlying proof-work scaling behavior as a
+standard zkML pipeline; this aligns with our analysis that ZKDI refactors proof
+construction into layer interfaces without changing the cryptographic
+verification workload.
+
+Within each model family and scale, ZKDI consistently requires less prover
+wall-clock time than \textsc{ZKML}.
+This suggests that stage-wise proving and distributed execution reduce end-to-end
+latency on commodity CPUs.
+In contrast, verifier costs remain nearly identical between the two systems
+across settings, consistent with Section~\ref{sec:analysis-overhead}: both
+ultimately validate equivalent end-to-end certificates and verifier runtime is
+dominated by protocol-level checks that do not substantially benefit from
+distributing prover work.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{Pic/e2e_time.png}
+\caption{End-to-end prover time and verifier time for ZKDI (distributed with 4/8/12 workers) vs. \textsc{ZKML} across model families and parameter scales (base/4x/16x).}
+\label{fig:e2e-prover}
+\end{figure}
+
+\textbf{Layer-wise breakdown (4x variants).}
+To understand where ZKDI gains (or loses) performance relative to \textsc{ZKML},
+we break down prover time by layer for the \emph{4x} variants of the three model
+families (Figure~\ref{fig:layerwise-prover-4x}).
+For readability, we group layers by type (dense/conv/activation/pooling/requant)
+and sort by proving depth.
+Both systems exhibit the same qualitative trend: later layers tend to cost more
+due to larger intermediate tensors and increased constraint volume, consistent
+with the layer-local relations instantiated in our design.
+
+ZKDI provides better proving performance on activation, pooling, and
+requantization layers, while dense and convolution layers can be slower in our
+distributed deployment.
+This pattern is consistent with the design: these layers differ in dominant
+operations (e.g., lookup/zerocheck-heavy versus FFT/sumcheck-heavy), and in our
+deployment each worker has reduced resources (4 vCPUs/16\,GB) relative to the
+local \textsc{ZKML} baseline (8 vCPUs/32\,GB).
+For compute- and memory-intensive layers such as dense and convolution, reduced
+per-worker resources can dominate distributed wall-clock time.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Pic/layer_4x_combo_long.png}
+\caption{Layer-wise prover time breakdown for the 4x variants of \textsc{MLP}/\textsc{COVID-CNN}/\textsc{CIFAR-CNN}. Layers are grouped by type and ordered by proving depth (index increases with depth).}
+\label{fig:layerwise-prover-4x}
+\end{figure*}
+
+\subsubsection{Distributed Overhead}
+\label{sec:exp-overhead}
+
+We quantify the additional overhead introduced by distributed coordination and
+ZKDI-specific communication (claims/proofs and related messages), reported
+separately from inference activation traffic.
+Table~\ref{tab:dist-overhead} reports both a time-side measure
+(\textbf{Ser. (ms)} and \textbf{Ser./Prove}) and a bandwidth-side measure
+(\textbf{Task (MiB)} and \textbf{Task/Proof}).
+
+% Auto-generated by make_dist_overhead_table.py
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Distributed overhead of ZKDI across model families and parameter scales.}
+\label{tab:dist-overhead}
+\begin{tabular}{l l r r r r r r r}
+\toprule
+\textbf{Model} & \textbf{Scale} & \textbf{Params}  & \textbf{Ser. (ms)} & \textbf{Prove (ms)} & \textbf{Ser./Prove (\%)} & \textbf{Task (MiB)} & \textbf{Proof (MiB)} & \textbf{Task/Proof (\%)} \\
+\midrule
+MLP & base & 122k  & 9.906 & 129.995 & 7.62 & 0.1 & 2.0 & 4.98 \\
+MLP & 4x & 488k  & 30.810 & 584.235 & 5.27 & 0.3 & 4.2 & 7.89 \\
+MLP & 16x & 1.95M  & 131.786 & 2403.628 & 5.48 & 1.3 & 11.9 & 10.66 \\
+CIFAR-CNN & base & 62k  & 25.077 & 456.644 & 5.49 & 0.2 & 6.3 & 2.98 \\
+CIFAR-CNN & 4x & 247k  & 11.614 & 791.707 & 1.47 & 0.2 & 11.1 & 1.67 \\
+CIFAR-CNN & 16x & 988k  & 73.936 & 1912.052 & 3.87 & 0.2 & 20.5 & 0.91 \\
+COVID-CNN & base & 1.46M  & 25.077 & 456.644 & 5.49 & 0.2 & 6.3 & 3.17 \\
+COVID-CNN & 4x & 5.83M  & 1713.189 & 114883.557 & 1.49 & 3512.2 & 9220.7 & 38.09 \\
+COVID-CNN & 16x & 23.31M  & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Overall, the relative overhead remains small across model families and scales.
+For MLP and CIFAR-CNN, serialization/coordination time is consistently in the
+single-digit range (Ser./Prove typically \textbf{1.5\%--7.6\%}).
+The additional task payload is also modest compared with proof size (Task/Proof
+mostly within \textbf{0.9\%--10.7\%}).
+As parameter count increases (e.g., MLP from 122k to 1.95M), absolute proving
+cost grows substantially, yet overhead ratios remain stable rather than blowing
+up, supporting that coordination costs are amortized by dominant proving work as
+predicted in Section~\ref{sec:analysis-overhead}.
+
+We observe one bandwidth-heavy regime on COVID-CNN (4x), where task payload is
+larger (\textbf{3512.2 MiB}) and Task/Proof rises to \textbf{38.09\%}.
+Nevertheless, even in this case, time overhead remains low (\textbf{1.49\%}),
+indicating that end-to-end proving time is still dominated by core proving
+computation rather than coordination.
+Taken together, these results show that ZKDI's additional distributed overhead is
+generally modest relative to the main proof-generation cost, consistent with our
+protocol design and analysis.

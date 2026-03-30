@@ -1,0 +1,128 @@
+\section{Analysis}
+\label{sec:analysis}
+
+We analyze ZKDI from a cryptographic perspective, assuming Fiat--Shamir is modeled as a random oracle. Our goal is not to re-prove the security of the underlying primitives, but to formalize what ZKDI adds at the system level while preserving the guarantees of existing proof ingredients. We focus on three properties: (i) zero-knowledge is preserved under ZKDI's layer-wise refactoring, (ii) incorrect artifacts are detected at the first inconsistent layer under the transcript-driven layer-by-layer checking order (continuous verifiability and fault localization), and (iii) accepted layer proofs compose into a single end-to-end attestation.
+
+\subsection{Formalization: Layer Relations and Claim Chain}
+\label{sec:analysis-formalization}
+
+Let $L_1,\ldots,L_T$ be the model layers (forward order) with activations $\mathbf{a}_0,\ldots,\mathbf{a}_T$, and let $\tilde{a}_t$ denote the MLE encoding of $\mathbf{a}_t$. ZKDI organizes end-to-end verification around boundary claims that connect layer-local checks into a single chain.
+
+\begin{definition}[Boundary claim]
+A boundary claim is $\mathcal{C}_t=(\mathbf{r}_t,v_t)$ asserting
+\begin{equation}
+\label{eq:analysis-claim}
+v_t=\tilde{a}_t(\mathbf{r}_t),
+\end{equation}
+where $\mathbf{r}_t$ is determined by the global Fiat--Shamir transcript.
+\end{definition}
+
+\begin{definition}[Per-layer relation (statement depends only on $\mathcal{C}_t$)]
+For each layer $L_t$, define a relation $\mathcal{R}_t$ with public statement $(\texttt{ctx},t,\mathcal{C}_t)$ and witness $w_t$ consisting of layer-local execution data (and any layer-local auxiliary witnesses) sufficient to certify that $L_t$ is consistent with the incoming claim $\mathcal{C}_t$. The verification procedure for layer $t$ deterministically derives the next boundary claim $\mathcal{C}_{t-1}$ as part of the transcript-driven checking step.
+\end{definition}
+
+Let $\mathsf{VerifyStep}_t$ denote the transcript-driven verification step for the instantiated protocol of layer $t$. This step takes the current transcript state and current claim as input, checks the proof fragment, and (if successful) outputs an updated transcript state and the derived next claim:
+\begin{equation}
+\label{eq:analysis-verifystep}
+(\mathsf{ok}_t,\mathsf{Tr}_{t-1},\mathcal{C}_{t-1})
+\leftarrow
+\mathsf{VerifyStep}_t(\texttt{ctx},\mathsf{Tr}_t,t,\pi_t,\mathcal{C}_t),
+\end{equation}
+where $\mathsf{ok}_t\in\{0,1\}$ indicates acceptance of the layer-$t$ fragment under the challenges derived from $\mathsf{Tr}_t$.
+
+End-to-end verification is the sequential application of these steps under one transcript schedule:
+\begin{equation}
+\label{eq:analysis-e2e-verify-init}
+(\mathsf{Tr}_T,\mathcal{C}_T)\leftarrow
+\mathsf{InitOut}(\texttt{ctx},\mathsf{Tr},\text{declared output}),
+\end{equation}
+
+\begin{equation}
+\label{eq:analysis-e2e-verify-loop}
+\begin{aligned}
+\text{for } t&=T,T-1,\ldots,1:\\
+(\mathsf{ok}_t,\mathsf{Tr}_{t-1},\mathcal{C}_{t-1})
+&\leftarrow
+\mathsf{VerifyStep}_t(\texttt{ctx},\mathsf{Tr}_t,t,\pi_t,\mathcal{C}_t).
+\end{aligned}
+\end{equation}
+
+\begin{equation}
+\label{eq:analysis-e2e-verify}
+\begin{aligned}
+\mathsf{VerifyE2E}(\texttt{ctx},\mathsf{Tr},\pi_{\mathsf{e2e}},\mathcal{C}_0)=1
+&\iff\\
+\hspace*{-1.0em}\Big(\bigwedge_{t=T}^{1}\mathsf{ok}_t=1\Big)\ \wedge\
+\mathsf{Anchor}(\texttt{ctx},\mathsf{Tr}_0,\mathcal{C}_0)=1.
+&
+\end{aligned}
+\end{equation}
+
+Here, $\mathsf{Anchor}$ denotes the final input consistency check that binds $\mathcal{C}_0$ to the declared model input encoding at the transcript-fixed point.
+
+\subsection{Preservation of Cryptographic Guarantees}
+\label{sec:analysis-preservation}
+
+ZKDI does not introduce new cryptographic assumptions: each $\pi_t$ is produced by applying standard proof ingredients to the layer relation $\mathcal{R}_t$, and the end-to-end proof is their sequential composition under one Fiat--Shamir transcript schedule.
+
+\begin{lemma}[Per-layer soundness (for $\mathsf{VerifyStep}_t$)]
+For each $t$, under the assumed soundness of the instantiated sub-protocols for layer $t$,
+\begin{equation}
+\label{eq:analysis-layer-soundness}
+\begin{aligned}
+\Pr\Big[
+\mathsf{ok}_t=1\ \wedge\
+\neg\exists w_t:\ \mathcal{R}_t(\texttt{ctx},t,\mathcal{C}_t;w_t)=1
+\Big]
+&\le\ \negl(\lambda),
+\end{aligned}
+\end{equation}
+where $(\mathsf{ok}_t,\mathsf{Tr}_{t-1},\mathcal{C}_{t-1})$ is the output of $\mathsf{VerifyStep}_t(\texttt{ctx},\mathsf{Tr}_t,t,\pi_t,\mathcal{C}_t)$.
+\end{lemma}
+
+\begin{lemma}[Per-layer zero-knowledge]
+For each $t$, under the assumed zero-knowledge of the instantiated protocol for layer $t$, there exists a PPT simulator $\mathsf{Sim}_t$ such that the verifier view for layer $t$ is computationally indistinguishable from $\mathsf{Sim}_t(\texttt{ctx},t,\mathcal{C}_t)$, up to $\negl(\lambda)$.
+\end{lemma}
+
+\begin{theorem}[Preservation under sequential composition]
+Assuming Fiat--Shamir is a random oracle and the per-layer soundness and zero-knowledge properties hold for every layer, ZKDI’s sequential composition preserves completeness, soundness, and zero-knowledge. In particular, the overall soundness error over $T$ layers remains negligible (by a union bound over layers), and the end-to-end verifier view is simulatable by sequentially composing the per-layer simulators under the same transcript order.
+\end{theorem}
+
+\noindent\emph{Proof sketch.}
+Completeness follows because an honest prover with correct layer witnesses can produce valid proofs for all layers, hence all layer steps accept and the anchor check passes. Soundness follows because any successful end-to-end verification implies $\mathsf{ok}_t=1$ for every layer step, and each step can accept a false statement only with negligible probability; summing these errors over all layers keeps the total error negligible. Zero-knowledge follows by a standard hybrid argument: replace the proof fragment of one layer at a time by the output of the corresponding simulator while preserving the transcript schedule; each replacement changes the verifier view only negligibly, yielding a simulator for the full end-to-end view.
+
+\paragraph{Distributed proving.}
+From the external verifier’s perspective, ZKDI remains a single logical prover: challenges and evaluation points are determined only by the global transcript schedule, and compute nodes merely contribute witness-dependent artifacts in response to transcript-bound queries. As long as the coordinator preserves transcript order and delegates only computations determined by already-fixed challenges, distributing prover work does not change completeness, soundness, or zero-knowledge relative to the underlying proof ingredients.
+
+\subsection{Continuous Verifiability and Fault Localization}
+\label{sec:analysis-continuous}
+
+ZKDI enables incremental checking under the same transcript schedule as end-to-end verification: the checking procedure processes $\pi_T,\pi_{T-1},\ldots,\pi_1$ sequentially and can stop at the first failure without re-executing inference. This is a direct consequence of the stepwise structure in Eq.~\ref{eq:analysis-e2e-verify}.
+
+\begin{definition}[First failing layer in verification order]
+Let the verification order be $T,T-1,\ldots,1$. Define $t^{\star}$ as the first index encountered in this order whose step rejects, i.e., $t^{\star}=T$ if $\mathsf{ok}_T=0$, otherwise $t^{\star}=T-1$ if $\mathsf{ok}_T=1$ and $\mathsf{ok}_{T-1}=0$, and so on; set $t^{\star}=\bot$ if all steps accept.
+\end{definition}
+
+\begin{lemma}[Fault localization (to the failing layer fragment)]
+If $t^{\star}\neq\bot$, then (except with negligible probability) the provided fragment $\pi_{t^{\star}}$ is invalid for the derived layer-$t^{\star}$ statement under the transcript state and claim reached at that point in the verification order. Moreover, since all layers $t>t^{\star}$ have already been checked successfully, the transcript state and incoming claim $\mathcal{C}_{t^{\star}}$ are fixed by prior accepted steps, so the failure localizes the inconsistency to the artifacts/proof fragment associated with layer $t^{\star}$.
+\end{lemma}
+
+\noindent\emph{Proof sketch.}
+By definition of $t^{\star}$, every step for layers $t>t^{\star}$ accepts, which fixes the transcript state $\mathsf{Tr}_{t^{\star}}$ and incoming claim $\mathcal{C}_{t^{\star}}$ used to check layer $t^{\star}$. The rejection of $\mathsf{VerifyStep}_{t^{\star}}$ therefore witnesses that the provided fragment fails the protocol checks under these fixed challenges and points, which pins the inconsistency to that layer’s returned artifacts (and not to later layers in the order).
+
+In summary, continuous verifiability follows from the ability to check layer fragments sequentially and stop early, and soundness ensures that a successful end-to-end verification cannot be produced for an incorrect execution except with negligible probability.
+
+\subsection{End-to-End Proof Integrity}
+\label{sec:analysis-e2e}
+
+End-to-end integrity follows from the claim chain: each accepted layer step binds the outgoing claim to a derived incoming claim under transcript-derived randomness, so intermediate activations cannot be tampered with while still producing an accepting chain of layer checks.
+
+\begin{theorem}[End-to-end integrity via claim chain]
+If $\mathsf{VerifyE2E}(\texttt{ctx},\mathsf{Tr},\pi_{\mathsf{e2e}},\mathcal{C}_0)=1$, then except with negligible probability there exist layer-local witnesses $\{w_t\}_{t=1}^{T}$ such that every per-layer relation $\mathcal{R}_t(\texttt{ctx},t,\mathcal{C}_t;w_t)=1$ holds consistently along the transcript-derived claim chain, and the declared output is consistent with the declared input under the public model specification.
+\end{theorem}
+
+\noindent\emph{Proof sketch.}
+Acceptance implies $\mathsf{ok}_t=1$ for every verification step and the anchor check passes. By per-layer soundness, step acceptance implies existence of a layer-local witness satisfying $\mathcal{R}_t(\texttt{ctx},t,\mathcal{C}_t;w_t)=1$, except with negligible probability. Applying this implication from $t=T$ down to $1$ yields that all layer relations hold along the claim chain, which connects the declared output back to the declared input under the fixed public semantics; the anchor check then binds the terminal claim to the declared input encoding, completing the end-to-end attestation.
+
+\paragraph{Integrity under untrusted compute nodes.}
+Compute nodes never influence challenge generation or claim points; they can only return artifacts in response to transcript-bound queries. Any incorrect artifacts prevent producing an accepting layer fragment under the transcript-fixed challenges, so successful verification yields an end-to-end attestation without trusting any intermediate node.

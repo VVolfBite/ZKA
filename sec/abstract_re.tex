@@ -1,0 +1,41 @@
+\begin{abstract}
+\lgz{
+
+Distributed inference partitions large machine learning models across multiple
+compute nodes to meet latency and reliability requirements.
+In practice, these nodes are often untrusted or semi-trusted, and faulty or
+malicious nodes may deviate from the intended computation and corrupt the final
+output.
+Existing techniques, including encryption, privacy-preserving computation,
+centralized zero-knowledge methods, and trusted execution environments, do not
+provide end-to-end correctness guarantees for distributed inference across
+multiple trust domains.
+
+\red{We present \textbf{ZKDI}, a framework for \emph{verifiable distributed inference}
+that builds on zero-knowledge proof components.
+Rather than treating distributed inference as a monolithic proving task,
+\textbf{ZKDI} refactors proving into stage-local artifact generation and
+transcript-coordinated proof composition.
+Each compute node executes its assigned inference stage and produces
+proof-relevant artifacts from its local witness, while a coordinating prover
+checks these artifacts sequentially, localizes incorrect computation, and, when
+all stages are valid, constructs a succinct end-to-end proof for the entire
+distributed pipeline.}
+
+We implement \textbf{ZKDI} and evaluate it on several neural network architectures.
+Our results show that \textbf{ZKDI} reliably detects adversarial behavior while incurring
+less than 5\% additional communication overhead and achieving 20\%+ lower
+end-to-end proving time than state-of-the-art centralized ZKML systems.
+
+}
+
+% \zyc{
+% Distributed inference partitions large machine learning models across multiple compute nodes to meet strict latency and reliability requirements. In real-world deployments, nodes are often untrusted or semi-trusted, and faulty or malicious nodes can even deviate from the intended computation and corrupt the final output. Existing techniques, including encryption, privacy-preserving computation, centralized zero-knowledge methods, and trusted execution environments, do not provide end-to-end correctness guarantees in distributed settings.
+
+% We present \name, a zero-knowledge proof framework for verifiable distributed inference. To the best of our knowledge, \name is the first system that provides zero-knowledge verifiability for distributed AI inference without assuming a single trusted prover. \name introduces a protocol structure that supports continuous verifiability. Each stage independently produces proof artifacts, while a coordinating prover validates them sequentially to localize incorrect computation or to construct a succinct end-to-end proof for the entire distributed pipeline.
+
+% We implement \name and evaluate it on several neural network architectures. Our results show that \name reliably detects adversarial behavior and incurs only XXX\% overhead compared to state-of-the-art centralized \name systems.
+% }
+
+
+\end{abstract}
