@@ -1,0 +1,674 @@
+% Bibliography database for ZKDI paper
+
+% Example entries - Add your own references here
+
+@inproceedings {MLaaS,
+    author = {Qizhen Weng and Wencong Xiao and Yinghao Yu and Wei Wang and Cheng Wang and Jian He and Yong Li and Liping Zhang and Wei Lin and Yu Ding},
+    title = {{MLaaS} in the Wild: Workload Analysis and Scheduling in {Large-Scale} Heterogeneous {GPU} Clusters},
+    booktitle = {19th USENIX Symposium on Networked Systems Design and Implementation (NSDI 22)},
+    year = {2022},
+    isbn = {978-1-939133-27-4},
+    address = {Renton, WA},
+    pages = {945--960},
+    url = {https://www.usenix.org/conference/nsdi22/presentation/weng},
+    publisher = {USENIX Association},
+    month = apr
+}
+
+@ARTICLE{Distributed_DNN_Inference,
+  author={Li, Hui and Li, Xiuhua and Fan, Qilin and He, Qiang and Wang, Xiaofei and Leung, Victor C. M.},
+  journal={IEEE Transactions on Mobile Computing}, 
+  title={Distributed DNN Inference With Fine-Grained Model Partitioning in Mobile Edge Computing Networks}, 
+  year={2024},
+  volume={23},
+  number={10},
+  pages={9060-9074},
+  keywords={Delays;Multitasking;Internet of Things;Artificial neural networks;Task analysis;Computational modeling;Inference algorithms;Asynchronous advantage actor-critic;distributed DNN inference;mobile edge computing;model partitioning;multi-task learning},
+  doi={10.1109/TMC.2024.3357874}
+}
+
+@misc{DistriFusion,
+      title={DistriFusion: Distributed Parallel Inference for High-Resolution Diffusion Models}, 
+      author={Muyang Li and Tianle Cai and Jiaxin Cao and Qinsheng Zhang and Han Cai and Junjie Bai and Yangqing Jia and Ming-Yu Liu and Kai Li and Song Han},
+      year={2024},
+      eprint={2402.19481},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2402.19481}, 
+}
+
+@ARTICLE{Privacy_and_Security_in_Distributed_Learning,
+  author={Afzal, Muhammad Usman and Abdellatif, Alaa Awad and Zubair, Muhammad and Mehmood, Muhammad Qasim and Massoud, Yehia},
+  journal={IEEE Access}, 
+  title={Privacy and Security in Distributed Learning: A Review of Challenges, Solutions, and Open Research Issues}, 
+  year={2023},
+  volume={11},
+  number={},
+  pages={114562-114581},
+  keywords={Distance learning;Computer aided instruction;Security;Privacy;Artificial intelligence;Data privacy;Servers;Internet of Things;Adversarial machine learning;Data privacy and security;Internet of Things (IoT);deep learning;adversarial attacks},
+  doi={10.1109/ACCESS.2023.3323932}}
+
+@inproceedings{Fully_Homomorphic_Encryption_using_Ideal_Lattices,
+author = {Gentry, Craig},
+title = {Fully homomorphic encryption using ideal lattices},
+year = {2009},
+isbn = {9781605585062},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/1536414.1536440},
+doi = {10.1145/1536414.1536440},
+abstract = {We propose a fully homomorphic encryption scheme -- i.e., a scheme that allows one to evaluate circuits over encrypted data without being able to decrypt. Our solution comes in three steps. First, we provide a general result -- that, to construct an encryption scheme that permits evaluation of arbitrary circuits, it suffices to construct an encryption scheme that can evaluate (slightly augmented versions of) its own decryption circuit; we call a scheme that can evaluate its (augmented) decryption circuit bootstrappable.Next, we describe a public key encryption scheme using ideal lattices that is almost bootstrappable.Lattice-based cryptosystems typically have decryption algorithms with low circuit complexity, often dominated by an inner product computation that is in NC1. Also, ideal lattices provide both additive and multiplicative homomorphisms (modulo a public-key ideal in a polynomial ring that is represented as a lattice), as needed to evaluate general circuits.Unfortunately, our initial scheme is not quite bootstrappable -- i.e., the depth that the scheme can correctly evaluate can be logarithmic in the lattice dimension, just like the depth of the decryption circuit, but the latter is greater than the former. In the final step, we show how to modify the scheme to reduce the depth of the decryption circuit, and thereby obtain a bootstrappable encryption scheme, without reducing the depth that the scheme can evaluate. Abstractly, we accomplish this by enabling the encrypter to start the decryption process, leaving less work for the decrypter, much like the server leaves less work for the decrypter in a server-aided cryptosystem.},
+booktitle = {Proceedings of the Forty-First Annual ACM Symposium on Theory of Computing},
+pages = {169–178},
+numpages = {10},
+keywords = {fully homomorphic encryption},
+location = {Bethesda, MD, USA},
+series = {STOC '09}
+}
+
+@article{Survey_on_the_Security_of_Trusted_Execution_Environments,
+title = {A survey on the (in)security of trusted execution environments},
+journal = {Computers {\&} Security},
+volume = {129},
+pages = {103180},
+year = {2023},
+issn = {0167-4048},
+doi = {https://doi.org/10.1016/j.cose.2023.103180},
+url = {https://www.sciencedirect.com/science/article/pii/S0167404823000901},
+author = {Antonio Mu{\~n}oz and Ruben R{\'i}os and Rodrigo Rom{\'a}n and Javier L{\'o}pez},
+keywords = {Computer security, Secure hardware, Trusted execution environments, Hardware attacks, Software attacks, Side-channel attacks},
+abstract = {As the number of security and privacy attacks continue to grow around the world, there is an ever increasing need to protect our personal devices. As a matter of fact, more and more manufactures are relying on Trusted Execution Environments (TEEs) to shield their devices. In particular, ARM TrustZone (TZ) is being widely used in numerous embedded devices, especially smartphones, and this technology is the basis for secure solutions both in industry and academia. However, as shown in this paper, TEE is not bullet-proof and it has been successfully attacked numerous times and in very different ways. To raise awareness among potential stakeholders interested in this technology, this paper provides an extensive analysis and categorization of existing vulnerabilities in TEEs and highlights the design flaws that led to them. The presented vulnerabilities, which are not only extracted from existing literature but also from publicly available exploits and databases, are accompanied by some effective countermeasures to reduce the likelihood of new attacks. The paper ends with some appealing challenges and open issues.}
+}
+
+@inproceedings{Non-interactive_Zero-Knowledge_and_its_Applications,
+author = {Blum, Manuel and Feldman, Paul and Micali, Silvio},
+title = {Non-interactive zero-knowledge and its applications},
+year = {1988},
+isbn = {0897912640},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/62212.62222},
+doi = {10.1145/62212.62222},
+abstract = {We show that interaction in any zero-knowledge proof can be replaced by sharing a common, short, random string. We use this result to construct the first public-key cryptosystem secure against chosen ciphertext attack.},
+booktitle = {Proceedings of the Twentieth Annual ACM Symposium on Theory of Computing},
+pages = {103–112},
+numpages = {10},
+location = {Chicago, Illinois, USA},
+series = {STOC '88}
+}
+
+@misc{zkCNN,
+      author = {Tianyi Liu and Xiang Xie and Yupeng Zhang},
+      title = {{zkCNN}: Zero Knowledge Proofs for Convolutional Neural Network Predictions and Accuracy},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2021/673},
+      year = {2021},
+      url = {https://eprint.iacr.org/2021/673}
+}
+
+@misc{ZKNN,
+      author = {Tao Lu and Haoyu Wang and Wenjie Qu and Zonghui Wang and Jinye He and Tianyang Tao and Wenzhi Chen and Jiaheng Zhang},
+      title = {An Efficient and Extensible Zero-knowledge Proof Framework for Neural Networks},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2024/703},
+      year = {2024},
+      url = {https://eprint.iacr.org/2024/703}
+}
+
+@misc{Survey_of_Zero-Knowledge_Proof_Based_Verifiable_Machine_Learning,
+      title={A Survey of Zero-Knowledge Proof Based Verifiable Machine Learning}, 
+      author={Zhizhi Peng and Taotao Wang and Chonghe Zhao and Guofu Liao and Zibin Lin and Yifeng Liu and Bin Cao and Long Shi and Qing Yang and Shengli Zhang},
+      year={2025},
+      eprint={2502.18535},
+      archivePrefix={arXiv},
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/2502.18535}, 
+}
+@inproceedings{LSDDN,
+ author = {Dean, Jeffrey and Corrado, Greg and Monga, Rajat and Chen, Kai and Devin, Matthieu and Mao, Mark and Ranzato, Marc\textquotesingle aurelio and Senior, Andrew and Tucker, Paul and Yang, Ke and Le, Quoc and Ng, Andrew},
+ booktitle = {Advances in Neural Information Processing Systems},
+ editor = {F. Pereira and C.J. Burges and L. Bottou and K.Q. Weinberger},
+ pages = {},
+ publisher = {Curran Associates, Inc.},
+ title = {Large Scale Distributed Deep Networks},
+ volume = {25},
+ year = {2012}
+}
+
+@INPROCEEDINGS{DDNNOC,
+  author={Teerapittayanon, Surat and McDanel, Bradley and Kung, H.T.},
+  booktitle={2017 IEEE 37th International Conference on Distributed Computing Systems (ICDCS)}, 
+  title={Distributed Deep Neural Networks Over the Cloud, the Edge and End Devices}, 
+  year={2017},
+  volume={},
+  number={},
+  pages={328-339},
+  keywords={Artificial neural networks;Training;Performance evaluation;Computational modeling;Cloud computing;distributed deep neural networks;deep neural networks;dnn;ddnn;embedded dnn;sensor fusion;distributed computing hierarchies;edge computing;cloud computing},
+  doi={10.1109/ICDCS.2017.226}}
+@article{Papernot2016PracticalBA,
+  title={Practical Black-Box Attacks against Machine Learning},
+  author={Nicolas Papernot and Patrick Mcdaniel and Ian J. Goodfellow and Somesh Jha and Z. Berkay Celik and Ananthram Swami},
+  journal={Proceedings of the 2017 ACM on Asia Conference on Computer and Communications Security},
+  year={2016},
+  url={https://api.semanticscholar.org/CorpusID:1090603}
+}
+
+@ARTICLE{MLSP,
+  author={Baracaldo, Nathalie and Oprea, Alina},
+  journal={IEEE Security {\&} Privacy}, 
+  title={Machine Learning Security and Privacy}, 
+  year={2022},
+  volume={20},
+  number={5},
+  pages={11-13},
+  keywords={Special issues and sections;Machine learning;Neural networks;Phishing;Malware;Deep learning;Privacy;Adversarial machine learning},
+  doi={10.1109/MSEC.2022.3188190}}
+
+@INPROCEEDINGS{TEE,
+  author={Sabt, Mohamed and Achemlal, Mohammed and Bouabdallah, Abdelmadjid},
+  booktitle={2015 IEEE Trustcom/BigDataSE/ISPA}, 
+  title={Trusted Execution Environment: What It is, and What It is Not}, 
+  year={2015},
+  volume={1},
+  number={},
+  pages={57-64},
+  keywords={Security;Kernel;Hardware;Runtime;Secure storage;Context;survey;TEE;TrustZone;DRTM;secure boot;secure scheduling;trusted UI},
+  doi={10.1109/Trustcom.2015.357}}
+
+@inproceedings{DITCGIM,
+author = {Sailer, Reiner and Zhang, Xiaolan and Jaeger, Trent and van Doorn, Leendert},
+year = {2004},
+month = {01},
+pages = {223-238},
+title = {Design and Implementation of a TCG-based Integrity Measurement Architecture.}
+}
+
+@inproceedings{IPS,
+author = {Goldwasser, S and Micali, S and Rackoff, C},
+title = {The knowledge complexity of interactive proof-systems},
+year = {1985},
+isbn = {0897911512},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/22145.22178},
+doi = {10.1145/22145.22178},
+booktitle = {Proceedings of the Seventeenth Annual ACM Symposium on Theory of Computing},
+pages = {291–304},
+numpages = {14},
+location = {Providence, Rhode Island, USA},
+series = {STOC '85}
+}
+
+@inproceedings{NIZ,
+author = {Blum, Manuel and Feldman, Paul and Micali, Silvio},
+title = {Non-interactive zero-knowledge and its applications},
+year = {1988},
+isbn = {0897912640},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/62212.62222},
+doi = {10.1145/62212.62222},
+abstract = {We show that interaction in any zero-knowledge proof can be replaced by sharing a common, short, random string. We use this result to construct the first public-key cryptosystem secure against chosen ciphertext attack.},
+booktitle = {Proceedings of the Twentieth Annual ACM Symposium on Theory of Computing},
+pages = {103–112},
+numpages = {10},
+location = {Chicago, Illinois, USA},
+series = {STOC '88}
+}
+
+@misc{PNA,
+      author = {Jens Groth},
+      title = {On the Size of Pairing-based Non-interactive Arguments},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2016/260},
+      year = {2016},
+      url = {https://eprint.iacr.org/2016/260}
+}
+
+@misc{STP,
+      author = {Eli Ben-Sasson and Iddo Bentov and Yinon Horesh and Michael Riabzev},
+      title = {Scalable, transparent, and post-quantum secure computational integrity},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2018/046},
+      year = {2018},
+      url = {https://eprint.iacr.org/2018/046}
+}
+
+
+@INPROCEEDINGS{bULLET,
+  author={B{\"u}nz, Benedikt and Bootle, Jonathan and Boneh, Dan and Poelstra, Andrew and Wuille, Pieter and Maxwell, Greg},
+  booktitle={2018 IEEE Symposium on Security and Privacy (SP)}, 
+  title={Bulletproofs: Short Proofs for Confidential Transactions and More}, 
+  year={2018},
+  volume={},
+  number={},
+  pages={315-334},
+  keywords={Protocols;Bitcoin;Contracts;Aggregates;Privacy;Bitcoin;Blockchain;Zero Knowledge proof of knowledge;confidential transactions;privacy},
+  doi={10.1109/SP.2018.00020}}
+
+@inproceedings{ZKCNN,
+author = {Liu, Tianyi and Xie, Xiang and Zhang, Yupeng},
+title = {zkCNN: Zero Knowledge Proofs for Convolutional Neural Network Predictions and Accuracy},
+year = {2021},
+isbn = {9781450384544},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3460120.3485379},
+doi = {10.1145/3460120.3485379},
+booktitle = {Proceedings of the 2021 ACM SIGSAC Conference on Computer and Communications Security},
+pages = {2968–2985},
+numpages = {18},
+keywords = {convolutional neural networks, machine learning, zero knowledge proofs},
+location = {Virtual Event, Republic of Korea},
+series = {CCS '21}
+}
+@misc{zkDL,
+      title={zkDL: Efficient Zero-Knowledge Proofs of Deep Learning Training}, 
+      author={Haochen Sun and Tonghe Bai and Jason Li and Hongyang Zhang},
+      year={2023},
+      eprint={2307.16273},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2307.16273}, 
+}
+@misc{ZKLLM,
+      title={zkLLM: Zero Knowledge Proofs for Large Language Models}, 
+      author={Haochen Sun and Jason Li and Hongyang Zhang},
+      year={2024},
+      eprint={2404.16109},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2404.16109}, 
+}
+@inproceedings{ZKML,
+author = {Chen, Bing-Jyue and Waiwitlikhit, Suppakit and Stoica, Ion and Kang, Daniel},
+title = {ZKML: An Optimizing System for ML Inference in Zero-Knowledge Proofs},
+year = {2024},
+isbn = {9798400704376},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3627703.3650088},
+doi = {10.1145/3627703.3650088},
+booktitle = {Proceedings of the Nineteenth European Conference on Computer Systems},
+pages = {560–574},
+numpages = {15},
+location = {Athens, Greece},
+series = {EuroSys '24}
+}
+
+@software{ezkl,
+  title        = {{EZKL}: A Library for Zero-Knowledge Proofs of Neural Network Inference},
+  author       = {Zkonduit Team},
+  year         = {2023},
+  url          = {https://github.com/zkonduit/ezkl},
+  note         = {Accessed: 2025-03}
+}
+
+@misc{ARTEMIS,
+      title={Artemis: Efficient Commit-and-Prove SNARKs for zkML}, 
+      author={Hidde Lycklama and Alexander Viand and Nikolay Avramov and Nicolas K{\"u}chler and Anwar Hithnawi},
+      year={2025},
+      eprint={2409.12055},
+      archivePrefix={arXiv},
+      primaryClass={cs.CR},
+      url={https://arxiv.org/abs/2409.12055}, 
+}
+@misc{NOVA,
+      author = {Abhiram Kothapalli and Srinath Setty and Ioanna Tzialla},
+      title = {Nova: Recursive Zero-Knowledge Arguments from Folding Schemes},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2021/370},
+      year = {2021},
+      url = {https://eprint.iacr.org/2021/370}
+}
+
+
+@INPROCEEDINGS{SplitInference_NearEdge,
+  author={Liu, Hao and Fouda, Mohammed E. and Eltawil, Ahmed M. and Fahmy, Suhaib A.},
+  booktitle={2024 IEEE International Conference on Edge Computing and Communications (EDGE)}, 
+  title={Split DNN Inference for Exploiting Near-Edge Accelerators}, 
+  year={2024},
+  volume={},
+  number={},
+  pages={84-91},
+  keywords={Deep learning;Navigation;Computational modeling;Image edge detection;Bandwidth;Residual neural networks;Edge computing;Deep learning inference;hardware acceleration;edge computing},
+  doi={10.1109/EDGE62653.2024.00020}}
+
+
+@misc{EdgeCloudPartitionSurvey,
+      title={A Survey on Deep Neural Network Partition over Cloud, Edge and End Devices}, 
+      author={Di Xu and Xiang He and Tonghua Su and Zhongjie Wang},
+      year={2023},
+      eprint={2304.10020},
+      archivePrefix={arXiv},
+      primaryClass={cs.DC},
+      url={https://arxiv.org/abs/2304.10020}, 
+}
+
+
+@article{CollaborativeInferenceSurvey,
+   title={A Survey on Collaborative DNN Inference for Edge Intelligence},
+   volume={20},
+   ISSN={2731-5398},
+   url={http://dx.doi.org/10.1007/s11633-022-1391-7},
+   DOI={10.1007/s11633-022-1391-7},
+   number={3},
+   journal={Machine Intelligence Research},
+   publisher={Springer Science and Business Media LLC},
+   author={Ren, Wei-Qing and Qu, Yu-Ben and Dong, Chao and Jing, Yu-Qian and Sun, Hao and Wu, Qi-Hui and Guo, Song},
+   year={2023},
+   month=may, pages={370–395} }
+
+@misc{Parallax,
+      title={Parallax: Efficient LLM Inference Service over Decentralized Environment}, 
+      author={Chris Tong and Youhe Jiang and Gufeng Chen and Tianyi Zhao and Sibian Lu and Wenjie Qu and Eric Yang and Lynn Ai and Binhang Yuan},
+      year={2025},
+      eprint={2509.26182},
+      archivePrefix={arXiv},
+      primaryClass={cs.DC},
+      url={https://arxiv.org/abs/2509.26182}, 
+}
+
+
+@article{BontekoeKT25Verifiability,
+  author  = {Tariq Bontekoe and Dimka Karastoyanova and Fatih Turkmen},
+  title   = {Verifiability for privacy-preserving computing on distributed data - a survey},
+  journal = {International Journal of Information Security},
+  volume  = {24},
+  number  = {3},
+  pages   = {141},
+  year    = {2025},
+  doi     = {10.1007/s10207-025-01047-7},
+  url     = {https://doi.org/10.1007/s10207-025-01047-7}
+}
+
+@inproceedings{Gentry09FHE,
+  author    = {Craig Gentry},
+  title     = {Fully homomorphic encryption using ideal lattices},
+  booktitle = {Proceedings of the 41st Annual ACM Symposium on Theory of Computing (STOC)},
+  pages     = {169--178},
+  publisher = {ACM},
+  year      = {2009},
+  doi       = {10.1145/1536414.1536440},
+  url       = {https://doi.org/10.1145/1536414.1536440}
+}
+
+@inproceedings{GiladBachrach16CryptoNets,
+  author    = {Gilad-Bachrach, Ran and Dowlin, Nathan and Laine, Kim and Lauter, Kristin and Naehrig, Michael and Wernsing, John},
+  title     = {CryptoNets: Applying Neural Networks to Encrypted Data with High Throughput and Accuracy},
+  booktitle = {Proceedings of The 33rd International Conference on Machine Learning},
+  pages     = {201--210},
+  year      = {2016},
+  editor    = {Balcan, Maria Florina and Weinberger, Kilian Q.},
+  volume    = {48},
+  series    = {Proceedings of Machine Learning Research},
+  publisher = {PMLR},
+  url       = {https://proceedings.mlr.press/v48/gilad-bachrach16.html}
+}
+
+@article{Lindell20MPC,
+  author  = {Yehuda Lindell},
+  title   = {Secure Multiparty Computation (MPC)},
+  journal = {IACR Cryptology ePrint Archive},
+  note    = {Report 2020/300},
+  year    = {2020},
+  url     = {https://eprint.iacr.org/2020/300}
+}
+
+@inproceedings{Knott21CrypTen,
+  author    = {Brian Knott and Shobha Venkataraman and Awni Y. Hannun and Shubho Sengupta and Mark Ibrahim and Laurens van der Maaten},
+  title     = {CrypTen: Secure Multi-Party Computation Meets Machine Learning},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {34},
+  pages     = {4961--4973},
+  year      = {2021},
+  doi       = {10.48550/arXiv.2109.00984},
+  eprint    = {2109.00984},
+  eprinttype= {arXiv}
+}
+
+@article{Schneider22SoKTEE,
+  author     = {Moritz Schneider and Ramya Jayaram Masti and Shweta Shinde and Srdjan Capkun and Ronald Perez},
+  title      = {SoK: Hardware-supported Trusted Execution Environments},
+  journal    = {CoRR},
+  volume     = {abs/2205.12742},
+  year       = {2022},
+  doi        = {10.48550/arXiv.2205.12742},
+  url        = {https://doi.org/10.48550/arXiv.2205.12742},
+  eprint     = {2205.12742},
+  eprinttype = {arXiv}
+}
+
+@article{Munoz23TEESurvey,
+  author  = {Antonio Mu{\~n}oz and Ruben R{\'i}os and Rodrigo Rom{\'a}n and Javier L{\'o}pez},
+  title   = {A survey on the (in)security of trusted execution environments},
+  journal = {Computers {\&} Security},
+  volume  = {129},
+  pages   = {103180},
+  year    = {2023},
+  doi     = {10.1016/j.cose.2023.103180},
+  url     = {https://doi.org/10.1016/j.cose.2023.103180}
+}
+
+
+@article{GMR89,
+  author  = {Goldwasser, Shafi and Micali, Silvio and Rackoff, Charles},
+  title   = {The Knowledge Complexity of Interactive Proof Systems},
+  journal = {SIAM Journal on Computing},
+  volume  = {18},
+  number  = {1},
+  pages   = {186--208},
+  year    = {1989},
+  doi     = {10.1137/0218012},
+  url     = {https://crypto.cs.mcgill.ca/~crepeau/COMP647/2007/TOPIC02/GMR89.pdf}
+}
+
+@inproceedings{FiatShamir87,
+  author    = {Fiat, Amos and Shamir, Adi},
+  title     = {How to Prove Yourself: Practical Solutions to Identification and Signature Problems},
+  booktitle = {Advances in Cryptology -- CRYPTO '86},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {263},
+  pages     = {186--194},
+  publisher = {Springer},
+  year      = {1987},
+  doi       = {10.1007/3-540-47721-7\_12},
+  url       = {https://link.springer.com/chapter/10.1007/3-540-47721-7\_12}
+}
+
+@inproceedings{Pinocchio13,
+  author    = {Parno, Bryan and Howell, Jon and Gentry, Craig and Raykova, Mariana},
+  title     = {Pinocchio: Nearly Practical Verifiable Computation},
+  booktitle = {2013 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {238--252},
+  year      = {2013},
+  doi       = {10.1109/SP.2013.47},
+  url       = {https://www.microsoft.com/en-us/research/wp-content/uploads/2013/05/pinocchio.pdf}
+}
+
+@inproceedings{Groth16,
+  author    = {Groth, Jens},
+  title     = {On the Size of Pairing-based Non-interactive Arguments},
+  booktitle = {Advances in Cryptology -- EUROCRYPT 2016},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {9666},
+  pages     = {305--326},
+  publisher = {Springer},
+  year      = {2016},
+  doi       = {10.1007/978-3-662-49896-5\_11},
+  url       = {https://link.springer.com/chapter/10.1007/978-3-662-49896-5\_11}
+}
+
+@misc{PLONK19,
+  author       = {Gabizon, Ariel and Williamson, Zachary J. and Ciobotaru, Oana},
+  title        = {PLONK: Permutations over Lagrange-bases for Oecumenical Noninteractive arguments of Knowledge},
+  howpublished = {IACR Cryptology ePrint Archive, Report 2019/953},
+  year         = {2019},
+}
+
+@inproceedings{Bulletproofs18,
+  author    = {B{\"u}nz, Benedikt and Bootle, Jonathan and Boneh, Dan and Poelstra, Andrew and Wuille, Pieter and Maxwell, Greg},
+  title     = {Bulletproofs: Short Proofs for Confidential Transactions and More},
+  booktitle = {2018 IEEE Symposium on Security and Privacy (SP)},
+  year      = {2018},
+  doi       = {10.1109/SP.2018.00020},
+  url       = {https://crypto.stanford.edu/bulletproofs/bulletproofs.pdf}
+}
+
+@misc{Halo19,
+  author       = {Bowe, Sean and Grigg, Jack and Hopwood, Daira},
+  title        = {Halo: Recursive Proof Composition without a Trusted Setup},
+  howpublished = {IACR Cryptology ePrint Archive, Report 2019/1021},
+  year         = {2019},
+  url          = {https://eprint.iacr.org/2019/1021.pdf}
+}
+
+@inproceedings{Nova22,
+  author    = {Kothapalli, Abhiram and Setty, Srinath and Tzialla, Ioanna},
+  title     = {Nova: Recursive Zero-Knowledge Arguments from Folding Schemes},
+  booktitle = {Advances in Cryptology -- CRYPTO 2022},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13510},
+  pages     = {359--388},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-031-15985-5\_13},
+  url       = {https://link.springer.com/chapter/10.1007/978-3-031-15985-5\_13}
+}
+
+@inproceedings{HyperNova24,
+  author    = {Kothapalli, Abhiram and Setty, Srinath},
+  title     = {HyperNova: Recursive Arguments for Customizable Constraint Systems},
+  booktitle = {Advances in Cryptology -- CRYPTO 2024},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {14929},
+  pages     = {345--379},
+  publisher = {Springer},
+  year      = {2024},
+  doi       = {10.1007/978-3-031-68403-6\_11},
+  url       = {https://link.springer.com/chapter/10.1007/978-3-031-68403-6\_11}
+}
+
+@inproceedings{Mystique21,
+  author    = {Weng, Chenkai and Yang, Kang and Xie, Xiang and Katz, Jonathan and Wang, Xiao},
+  title     = {Mystique: Efficient Conversions for Zero-Knowledge Proofs with Applications to Machine Learning},
+  booktitle = {30th USENIX Security Symposium (USENIX Security 21)},
+  year      = {2021},
+  url       = {https://www.usenix.org/system/files/sec21-weng.pdf}
+}
+
+@inproceedings{zkLLM24,
+  author    = {Sun, Haochen and Li, Jason and Zhang, Hongyang},
+  title     = {zkLLM: Zero Knowledge Proofs for Large Language Models},
+  booktitle = {Proceedings of the 2024 ACM SIGSAC Conference on Computer and Communications Security (CCS '24)},
+  year      = {2024},
+  doi       = {10.1145/3658644.3670334},
+  url       = {https://hongyanz.github.io/publications/CCS\_zkLLM.pdf}
+}
+
+@misc{ZKTorch25,
+  author       = {Chen, Bing-Jyue and Tang, Lilia and Kang, Daniel},
+  title        = {ZKTorch: Compiling ML Inference to Zero-Knowledge Proofs via Parallel Proof Accumulation},
+  howpublished = {arXiv preprint arXiv:2507.07031},
+  year         = {2025},
+  url          = {https://arxiv.org/abs/2507.07031}
+}
+
+@misc{DSperse25,
+  author       = {Ivanov, Dan and Freiberg, Tristan and Shahabi, Shirin and Gold, Jonathan and Isah, Haruna},
+  title        = {DSperse: A Framework for Targeted Verification in Zero-Knowledge Machine Learning},
+  howpublished = {arXiv preprint arXiv:2508.06972},
+  year         = {2025},
+  url          = {https://arxiv.org/abs/2508.06972}
+}
+
+@misc{distributedZKML,
+  title        = {distributed-zkml: An extension of ZKML to enable distributed proving},
+  howpublished = {GitHub repository},
+  url          = {https://github.com/raryorm/distributed-zkml}
+}   
+
+
+% ----------------------------------------------------------------
+% Added entries to fix undefined citations in the LaTeX source
+% ----------------------------------------------------------------
+
+@article{psvCNN,
+  author  = {Fan, Yongkai and Xu, Binyuan and Zhang, Linlin and Tan, Gang and Yu, Shui and Li, Kuan-Ching and Zomaya, Albert Y.},
+  title   = {psvCNN: A Zero-Knowledge CNN Prediction Integrity Verification Strategy},
+  journal = {IEEE Transactions on Cloud Computing},
+  volume  = {12},
+  pages   = {359--369},
+  year    = {2024},
+  doi     = {10.1109/TCC.2024.3350233}
+}
+
+@inproceedings{BellareRogaway93,
+  author    = {Bellare, Mihir and Rogaway, Phillip},
+  title     = {Random Oracles are Practical: A Paradigm for Designing Efficient Protocols},
+  booktitle = {Proceedings of the 1st ACM Conference on Computer and Communications Security (CCS '93)},
+  pages     = {62--73},
+  publisher = {ACM},
+  year      = {1993},
+  doi       = {10.1145/168588.168596}
+}
+
+@article{LundFKN92,
+  author  = {Lund, Carsten and Fortnow, Lance and Karloff, Howard J. and Nisan, Noam},
+  title   = {Algebraic Methods for Interactive Proof Systems},
+  journal = {Journal of the ACM},
+  volume  = {39},
+  number  = {4},
+  pages   = {859--868},
+  year    = {1992},
+  doi     = {10.1145/146585.146605}
+}
+
+@article{GKR15,
+  author  = {Goldwasser, Shafi and Kalai, Yael Tauman and Rothblum, Guy N.},
+  title   = {Delegating Computation: Interactive Proofs for Muggles},
+  journal = {Journal of the ACM},
+  volume  = {62},
+  number  = {4},
+  pages   = {27:1--27:64},
+  year    = {2015},
+  doi     = {10.1145/2699436}
+}
+
+@inproceedings{BaseFold24,
+  author    = {Zeilberger, Hadas and Chen, Binyi and Fisch, Ben},
+  title     = {BaseFold: Efficient Field-Agnostic Polynomial Commitment Schemes from Foldable Codes},
+  booktitle = {Advances in Cryptology -- CRYPTO 2024},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {14929},
+  pages     = {138--169},
+  publisher = {Springer},
+  year      = {2024},
+  doi       = {10.1007/978-3-031-68403-6\_5}
+}
+
+
+@misc{jfrog_huggingface_malicious_models_2024,
+  author       = {David Cohen},
+  title        = {Data Scientists Targeted by Malicious Hugging Face ML Models with Silent Backdoor},
+  howpublished = {JFrog Blog},
+  year         = {2024},
+  month        = feb,
+  url          = {https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoor/},
+  note         = {Accessed: 2026-01-19}
+}
+
+@misc{reversinglabs_nullifai_2025,
+  author       = {{ReversingLabs}},
+  title        = {Malicious ML models discovered on Hugging Face platform},
+  howpublished = {ReversingLabs Blog},
+  year         = {2025},
+  month        = feb,
+  url          = {https://www.reversinglabs.com/blog/rl-identifies-malware-ml-model-hosted-on-hugging-face},
+  note         = {Accessed: 2026-01-19}
+}
+
+@techreport{nist_ai_100_2e2025,
+  author      = {Apostol Vassilev and Alina Oprea and Alie Fordyce and Hyrum Anderson and Xander Davies and Maia Hamin},
+  title       = {Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations},
+  institution = {National Institute of Standards and Technology (NIST)},
+  number      = {NIST AI 100-2 E2025},
+  year        = {2025},
+  month       = mar,
+  doi         = {10.6028/NIST.AI.100-2e2025}
+}

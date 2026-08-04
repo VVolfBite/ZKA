@@ -1,0 +1,22 @@
+# Ignore compiled binaries
+bin/*
+
+# Ignore model files (too large for git)
+model/*
+
+# Ignore experiment results
+result/*
+
+# Keep directory structure
+!bin/.gitkeep
+!model/.gitkeep
+!result/.gitkeep
+
+# Ignore temporary files
+*.tmp
+*.swp
+*~
+
+# Ignore logs
+*.log
+

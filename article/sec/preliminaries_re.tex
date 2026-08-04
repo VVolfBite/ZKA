@@ -1,0 +1,185 @@
+\section{Preliminaries}
+\label{sec:preliminaries}
+
+% ------------------------------------------------
+\subsection{Notation and Encodings}
+\label{sec:prelim-notation}
+
+\lgz{Let $\mathbb{F}$ be a finite field. For an integer $n$, write
+$[n] := \{1,\dots,n\}$, and let $\negl(\lambda)$ denote a negligible function in
+the security parameter $\lambda$. Bold symbols denote vectors/tensors (e.g.,
+$\mathbf{x}$). We use tildes to denote MLE-encoded objects (e.g., $\tilde{x}$).}
+
+\lgz{For a function $V:\{0,1\}^{\ell}\rightarrow\mathbb{F}$, its multilinear
+extension (MLE) is a polynomial $\tilde{V}:\mathbb{F}^{\ell}\rightarrow\mathbb{F}$:}
+
+\begin{equation}
+\label{eq:mle}
+\lgz{\tilde{V}(\mathbf{x}) :=}
+\sum_{\mathbf{b} \in \{0,1\}^{\ell}} V(\mathbf{b}) \cdot
+\prod_{i=1}^{\ell} \bigl( x_i b_i + (1 - x_i)(1 - b_i) \bigr).
+\end{equation}
+
+\lgz{We write $\texttt{ctx}$ for the immutable public configuration fixed at
+setup time, and $\mathsf{Tr}$ for the single global Fiat--Shamir transcript. We
+reserve $\mathbf{r}$ (or $\mathbf{r}_x,\mathbf{r}_y$) for transcript-bound
+evaluation points in $\mathbb{F}^{\ell}$, where $\ell$ depends on the encoded
+object.}
+
+% ----------------- Notation table -----------------
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\caption{\lgz{Notation.}}
+\label{tab:notation}
+\begin{tabular}{@{}p{0.30\linewidth}p{0.66\linewidth}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+$\mathbb{F}$ & base field \\
+$\negl(\lambda)$ & negligible function in security parameter $\lambda$ \\
+
+$t\in\{0,\ldots,T\}$, $L_1,\ldots,L_T$ & $t$: layer index; $L_1,\ldots,L_T$: layers/stages in forward order \\
+
+$\texttt{ctx}$, $\mathsf{tag}$ & $\texttt{ctx}$: immutable public configuration (model + protocol/PCS params); $\mathsf{tag}$: domain-separation label for $\mathsf{FS}$ challenges \\
+
+$\mathcal{P}$, $\mathcal{N}_i$, $\mathcal{V}$, $\mathcal{A}$ & $\mathcal{P}$: coordinating prover; $\mathcal{N}_i$: compute node $i$; $\mathcal{V}$: external verifier; $\mathcal{A}$: Byzantine adversary \\
+
+$\mathsf{Tr}$, $\mathsf{FS}(\mathsf{Tr},\mathsf{tag})$ & $\mathsf{Tr}$: global Fiat--Shamir transcript; $\mathsf{FS}(\mathsf{Tr},\mathsf{tag})$: transcript-bound challenge derivation \\
+
+$\rho,\gamma,\eta$ & transcript-derived field challenges: $\rho$ (generic layer challenge), $\gamma$ (lookup-style compression/randomization), $\eta$ (batching coefficient for aggregating openings/claims) \\
+
+$\mathbf{a}_t$, $\tilde{a}_t$ & $\mathbf{a}_t$: boundary activation at layer $t$; $\tilde{a}_t$: its MLE polynomial \\
+$\mathbf{r}\in\mathbb{F}^{\ell}$ & transcript-bound evaluation point (dimension $\ell$ depends on the encoded object) \\
+$\mathcal{C}=(\mathbf{r},v)$, $\mathcal{C}_{\mathsf{out}}$, $\mathcal{C}_{\mathsf{in}}$ & $\mathcal{C}$: claim that $v=\tilde{a}(\mathbf{r})$; $\mathcal{C}_{\mathsf{out}}$: output-side claim of a layer; $\mathcal{C}_{\mathsf{in}}$: input-side claim of a layer \\
+
+$\mathsf{com}_f$, $\pi_f$ & $\mathsf{com}_f$: commitment to MLE polynomial $\tilde{f}$; $\pi_f$: opening proof for $(\mathsf{com}_f,\mathbf{r},v)$ \\
+$\pi_{\mathsf{layer}}$, $\pi_{\mathsf{e2e}}$ & $\pi_{\mathsf{layer}}$: layer proof fragment; $\pi_{\mathsf{e2e}}$: end-to-end proof \\
+
+$\mathsf{Conv}(\mathbf{X},\mathbf{W})$, $\mathsf{FFT}(\cdot)$, $\mathsf{iFFT}(\cdot)$, $\odot$, $\mathbf{M}$ &
+$\mathsf{Conv}(\mathbf{X},\mathbf{W})$: convolution under public geometry; $\mathsf{FFT}(\cdot)$/\,$\mathsf{iFFT}(\cdot)$: forward/inverse FFT; $\odot$: pointwise (Hadamard) product; $\mathbf{M}$: public clearing mask/tensor \\
+
+$d_{i,j}$ & pooling difference witness, $d_{i,j}=y_i-x_{i,j}$ (window $i$, position $j$) \\
+
+$\Delta$, $s$, $B$, $r$, $r^{(\ell)}$ &
+$\Delta$: public offset in requant; $s$: right-shift parameter; $B$: quantization bit-width;
+$r$: remainder witness; $r^{(\ell)}$: base-$2^B$ limbs of $r$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% ------------------------------------------------
+\subsection{Stages and Claims}
+\label{sec:prelim-claims}
+
+\lgz{We view distributed inference as stages $L_1,\ldots,L_T$ with boundary
+activations $\mathbf{a}_0,\ldots,\mathbf{a}_T$ (input $\mathbf{a}_0$, output
+$\mathbf{a}_T$). Let $\tilde{a}_t$ denote the MLE encoding of $\mathbf{a}_t$
+under $\texttt{ctx}$.}
+
+\lgz{A claim is the interface between adjacent stages:}
+\begin{equation}
+\label{eq:claim-def}
+\mathcal{C}_t=(\mathbf{r}_t,v_t), \qquad v_t=\tilde{a}_t(\mathbf{r}_t).
+\end{equation}
+\lgz{In \name, each layer protocol consumes an output-side claim
+$\mathcal{C}_{\mathsf{out}}$ and emits an input-side claim
+$\mathcal{C}_{\mathsf{in}}$, thereby linking adjacent stages along a backward
+claim chain. The points $\mathbf{r}_t$ are fixed by transcript-derived
+randomness, rather than chosen by compute nodes.}
+
+\lgz{Compute nodes contribute witness-dependent artifacts (e.g., queried
+evaluations and PCS opening-related data, as well as layer-local auxiliary
+evaluations), while the coordinating prover derives challenges from $\mathsf{Tr}$
+and checks consistency before updating the transcript.}
+
+% ------------------------------------------------
+
+\subsection{Proof Ingredients Used by \name}
+\label{sec:prelim-ingredients}
+
+\lgz{\name relies on a set of proof ingredients that recur across layers.
+We highlight the most frequently used ones below, and list additional tools in
+Table~\ref{tab:prelim-tech-table}.}
+
+\lgz{\textbf{Fiat--Shamir transcript.}
+\name derives transcript-bound challenges from a single transcript $\mathsf{Tr}$.
+A field challenge is sampled deterministically as}
+\begin{equation}
+\label{eq:fs-challenge}
+\rho \leftarrow \mathsf{FS}(\mathsf{Tr}, \mathsf{tag}) \in \mathbb{F}.
+\end{equation}
+\lgz{This binds prover messages to transcript-derived challenges and ensures that
+claim points (e.g., $\mathbf{r}_x$) are transcript-determined.}
+
+\lgz{\textbf{Polynomial commitment openings (PCS).}
+\name binds layer-local artifacts to claims via a polynomial commitment scheme.
+For an MLE polynomial $\tilde{f}$ and a transcript-bound point $\mathbf{r}$, we
+write:}
+\begin{equation}
+\label{eq:pcs-commit}
+\mathsf{com}_f \leftarrow \mathsf{Commit}(\tilde{f};\texttt{ctx}),
+\end{equation}
+\begin{equation}
+\label{eq:pcs-open}
+\pi_f \leftarrow \mathsf{Open}(\mathsf{com}_f,\mathbf{r},v;\texttt{ctx}),
+\end{equation}
+\begin{equation}
+\label{eq:pcs-verify}
+\mathsf{Verify}(\mathsf{com}_f,\mathbf{r},v,\pi_f;\texttt{ctx})=1.
+\end{equation}
+\lgz{In our implementation, openings are often \emph{batched}: a layer may require
+several evaluations at the same transcript-bound point $\mathbf{r}$. We aggregate
+them using transcript-derived coefficients $\{\eta_j\}$ and prove a single
+combined evaluation, e.g.,}
+\begin{equation}
+\label{eq:pcs-batch}
+v^{\mathsf{agg}}=\sum_{j} \eta_j \cdot \tilde{f}_j(\mathbf{r}),
+\end{equation}
+\lgz{which reduces multiple requested openings to one opening argument (together
+with auxiliary checks in the PCS backend).}
+
+\lgz{\textbf{Sumcheck (multilinear).}
+Many layer checks reduce to validating a hypercube sum
+$S=\sum_{\mathbf{b}\in\{0,1\}^{\ell}} g(\mathbf{b})$ for a low-degree multilinear
+polynomial $g$. \name uses sumcheck to reduce this $\ell$-variate statement to a
+single evaluation claim at a transcript-derived point. In round $i$, the prover
+sends a univariate polynomial $p_i(X)$ and verifier-side algorithm checks:}
+\begin{equation}
+\label{eq:sumcheck-round}
+p_i(0)+p_i(1)=S_{i-1}, \qquad S_i=p_i(r_i),
+\end{equation}
+\lgz{where $r_i\leftarrow \mathsf{FS}(\mathsf{Tr},i)$ and $S_0=S$. After $\ell$
+rounds, the check reduces to $S_\ell=g(\mathbf{r})$ at
+$\mathbf{r}=(r_1,\ldots,r_\ell)$, which is then bound to committed polynomials
+via PCS openings. This is the core mechanism behind dense- and conv-style
+aggregation identities in our layer protocols.}
+
+\lgz{Beyond these core ingredients, \name also uses additional standard tools
+(e.g., same-polynomial checks, zerocheck-style identities); we summarize
+their usages in Table~\ref{tab:prelim-tech-table}.}
+
+% ----------------- Technique summary table -----------------
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\caption{\lgz{Proof ingredients used in \name.}}
+\label{tab:prelim-tech-table}
+\begin{tabular}{@{}p{0.30\linewidth}p{0.66\linewidth}@{}}
+\toprule
+\textbf{Ingredient} & \textbf{Usage in \name} \\
+\midrule
+Fiat--Shamir transcript & Derive challenges and bind them to $\mathsf{Tr}$ \\
+Polynomial commitment (PCS) & Commit to MLE polynomials and open at $\mathbf{r}$ \\
+Same-polynomial check & Tie a claimed value to the committed polynomial \\
+Sumcheck (multilinear) & Certify hypercube-sum identities (e.g., linear layers) \\
+Zerocheck-style identity & Enforce algebraic constraints over $\{0,1\}^{\ell}$ \\
+Lookup argument & Prove witness values belong to public tables \\
+Hadamard/transform consistency checks (layer-specific) & Check public masks/transforms (e.g., clearing, FFT/iFFT) via transcript-bound PCS openings \\
+GKR-style backend & Accelerate layered arithmetic subroutines (when needed) \\
+\bottomrule
+\end{tabular}
+\end{table}

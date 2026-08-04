@@ -1,0 +1,214 @@
+# ZKML Localhost Malicious Test Suite - CIFAR CNN Only
+# 
+# Malicious node detection test for CIFAR CNN models only (10 repeats per model)
+# Worker 2 is configured as Abnormal to test detection capability
+#
+# Usage:
+#   Master: zkml-master --suite cifar_family_malicious.yaml
+#   Worker: zkml-worker --suite cifar_family_malicious.yaml (repeat 3 times with different ZKML_BIND_ADDR)
+#
+# IMPORTANT: This suite MUST run separately from normal experiments because
+# worker roles are fixed at startup (cannot change per-experiment).
+
+version: 1
+
+# Suite metadata
+suite:
+  name: "cifar_cnn_malicious"
+  output_dir: "outputs"
+  run_tag: "cifar_cnn_malicious_10x"
+  repeat: 1
+  seed: 42
+
+# Timeout configuration
+timeouts:
+  worker_register_s: 120
+  stage_ack_s: 120
+  execute_result_s: 600
+
+# Cluster configuration for localhost (worker 2 is Abnormal)
+cluster:
+  master_bind: "127.0.0.1:43111"
+  workers:
+    - worker_id: 1
+      role: "Normal"
+      bind: "127.0.0.1:43121"
+      master: "127.0.0.1:43111"
+      name: "worker-1"
+    - worker_id: 2
+      role: "Abnormal"  # ← Malicious worker
+      bind: "127.0.0.1:43122"
+      master: "127.0.0.1:43111"
+      name: "worker-2-malicious"
+    - worker_id: 3
+      role: "Normal"
+      bind: "127.0.0.1:43123"
+      master: "127.0.0.1:43111"
+      name: "worker-3"
+
+# Experiment definitions (CIFAR CNN only, ordered by size: S → M → L)
+experiments:
+  # ========== Small Models (ES, S, WS) ==========
+  - name: "malicious_cifar_cnn_ES_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_ES.onnx"
+      scale_label: "ES"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_S_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_WS_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_WS.onnx"
+      scale_label: "WS"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  # ========== Medium Models (EM, M, WM) ==========
+  - name: "malicious_cifar_cnn_EM_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_EM.onnx"
+      scale_label: "EM"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_M_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_M.onnx"
+      scale_label: "M"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_WM_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_WM.onnx"
+      scale_label: "WM"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  # ========== Large Models (EL, L, WL) ==========
+  - name: "malicious_cifar_cnn_EL_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_EL.onnx"
+      scale_label: "EL"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_L_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_L.onnx"
+      scale_label: "L"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_WL_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_WL.onnx"
+      scale_label: "WL"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"

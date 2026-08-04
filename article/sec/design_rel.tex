@@ -1,0 +1,818 @@
+\section{Design}
+
+\subsection{Dense Layer Proving Protocol}
+
+A dense layer computes a linear transformation
+$\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b}$ over a finite field.
+ZKDI certifies correctness via an algebraic identity over multilinear extensions
+(MLEs), avoiding entry-wise verification of the matrix--vector product.
+
+In ZKDI, neighboring layers interact exclusively through claims.
+A dense layer consumes an incoming claim on the output activation and produces an
+outgoing claim on the input activation, together with a proof that these claims are
+consistent with the dense-layer relation under the committed model parameters.
+We now describe how the dense layer instantiates the distributed proving workflow
+outlined in Subsection~\ref{sec:overview}.
+
+\textbf{Step 1 (Pre. Initialization).}
+Let $\tilde{x}$ and $\tilde{y}$ denote the MLEs of the layer input and output vectors,
+and let $\tilde{W}$ and $\tilde{b}$ denote the MLEs of the weight matrix and bias.
+The coordinator loads the public dense-layer context and initializes the transcript
+state for this layer.
+It receives the incoming output-side claim
+\[
+\mathcal{C}_{\mathrm{out}} = (\mathbf{r}_y, v_y),
+\qquad
+v_y = \tilde{y}(\mathbf{r}_y),
+\]
+which binds the dense layer to the current transcript.
+
+\textbf{Step 2 (Generating Fiat--Shamir Challenges).}
+Based on the current transcript state and $\mathcal{C}_{\mathrm{out}}$, the
+coordinator deterministically derives the Fiat--Shamir challenges required by the
+dense-layer protocol.
+In particular, these challenges fix the randomness used for the subsequent
+sumcheck verification.
+
+\textbf{Step 3 (Completing Proving Tasks).}
+Fixing $\mathbf{r}_y$ reduces dense-layer correctness to the identity
+\[
+\tilde{y}(\mathbf{r}_y)
+=
+\sum_{\mathbf{r}_x \in \{0,1\}^{\log n}}
+\tilde{W}(\mathbf{r}_y, \mathbf{r}_x)\cdot \tilde{x}(\mathbf{r}_x)
++
+\tilde{b}(\mathbf{r}_y).
+\]
+Each compute node locally prepares the virtual polynomial
+\[
+g(\mathbf{r}_x) :=
+\tilde{W}(\mathbf{r}_y, \mathbf{r}_x)\cdot \tilde{x}(\mathbf{r}_x),
+\]
+and evaluates $\tilde{b}(\mathbf{r}_y)$ using its private execution witness.
+This step is performed independently across compute nodes and does not modify the
+global transcript.
+
+\textbf{Step 4 (Generating Claim Fragments and Proving Artifacts).}
+Compute nodes return the algebraic artifacts required by the dense-layer protocol,
+including $\tilde{b}(\mathbf{r}_y)$ and the ability to provide evaluations of
+$\tilde{x}$ at verifier-chosen points during subsequent checks.
+These artifacts encode the algebraic relation between the output claim and the
+unknown input claim, but do not determine the next evaluation point.
+
+\textbf{Step 5 (Check Claim and Write to Transcript).}
+The coordinator enforces dense-layer consistency by running a sumcheck protocol
+to verify
+\[
+\sum_{\mathbf{r}_x} g(\mathbf{r}_x)
+=
+v_y - \tilde{b}(\mathbf{r}_y).
+\]
+All challenges are derived via the Fiat--Shamir transform, and all accepted messages
+are appended deterministically to the transcript.
+This step enforces correctness without assuming trust in any compute node.
+
+\textbf{Step 6 (Finalize Layer Proof and Add Proofs).}
+Upon completion of sumcheck, the transcript fixes a point $\mathbf{r}_x$.
+The coordinator finalizes the dense-layer proof $\pi_{\mathsf{dense}}$ and incorporates
+it into the global proof object.
+Acting on behalf of the verifier, it then emits the outgoing input-side claim
+\[
+\mathcal{C}_{\mathrm{in}} = (\mathbf{r}_x, v_x),
+\qquad
+v_x = \tilde{x}(\mathbf{r}_x),
+\]
+which will be consumed by the preceding layer.
+
+\textbf{Step 7 (Post. Repeat on Next Layer).}
+The outgoing claim is passed to the preceding layer, where the same distributed
+proving workflow is applied.
+
+
+\begin{table*}[t]
+\centering
+\caption{Dense Layer Proving (Coordinator--Compute Node View)}
+\label{tab:dense-protocol}
+\small
+\setlength\tabcolsep{6pt}
+\begin{tabular}{@{}p{0.14\textwidth} p{0.16\textwidth} p{0.58\textwidth}@{}}
+\toprule
+\textbf{Phase} & \textbf{Executor} & \textbf{Description} \\
+\midrule
+Setup & Coordinator / Verifier
+& Initialize immutable context $\texttt{ctx}$ and commitments for
+$\tilde{W},\tilde{b}$. \\
+
+Incoming Claim & Verifier $\rightarrow$ Coordinator
+& Receive $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$. \\
+
+Local Witness Access & Compute node
+& Use local execution witness to provide $\tilde{b}(\mathbf{r}_y)$ and
+$\tilde{x}$ evaluations at verifier-chosen points. \\
+
+Sumcheck & Coordinator
+& Enforce dense-layer identity via transcript-bound sumcheck. \\
+
+Final Query Point & Coordinator (via FS)
+& Derive $\mathbf{r}_x$ from the transcript. \\
+
+Outgoing Claim
+& Coordinator (on behalf of Verifier)
+& Output $\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x)$ to the next layer. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Activation Layer Proving Protocol}
+
+The activation layer applies a fixed nonlinearity
+$f:\mathbb{F}\rightarrow\mathbb{F}$ element-wise, mapping
+$\mathbf{x}\in\mathbb{F}^n$ to $\mathbf{y}\in\mathbb{F}^n$ with $y_i=f(x_i)$.
+ZKDI enforces activation correctness via a lookup-based argument over a public
+table encoding the graph of $f$, rather than by explicitly evaluating a large
+arithmetic circuit.
+
+As in all layers, interaction with neighboring layers is mediated exclusively
+through claims.
+The activation layer consumes an incoming \emph{output-side} claim
+\[
+\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y),
+\qquad v_y=\tilde{y}(\mathbf{r}_y),
+\]
+and produces an \emph{input-side} claim
+\[
+\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x),
+\qquad v_x=\tilde{x}(\mathbf{r}_x),
+\]
+certifying that $\mathbf{y}=f(\mathbf{x})$ holds element-wise under the public
+activation specification.
+We now describe how the activation layer instantiates the distributed proving
+workflow of Section~\ref{sec:overview}.
+
+\textbf{Step 1 (Pre. Initialization).}
+The coordinator loads the activation-specific immutable context $\texttt{ctx}$,
+including the activation type $f$, the public lookup table specification, and all
+PCS and protocol parameters.
+It initializes the transcript state for this layer and receives the incoming
+output-side claim $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$, thereby fixing
+the transcript-bound evaluation point $\mathbf{r}_y$.
+
+\textbf{Step 2 (Generating Fiat--Shamir Challenges).}
+Based on the current transcript and $\mathcal{C}_{\mathrm{out}}$, the coordinator
+derives all Fiat--Shamir challenges required by the activation protocol.
+In particular, a challenge $\gamma$ is sampled to compress input/output witness
+pairs and bind them to a single lookup instance.
+
+\textbf{Step 3 (Completing Proving Tasks).}
+Each compute node locally executes the activation during inference and holds
+private witness pairs $(x_i,y_i)$ satisfying $y_i=f(x_i)$.
+Given the transcript-bound challenge $\gamma$, the compute node computes the
+compressed witness values
+\[
+e_i := x_i + \gamma\cdot y_i,
+\]
+and prepares any auxiliary witness data required by the lookup protocol.
+This step is fully local and does not modify the global transcript.
+
+\textbf{Step 4 (Generating Claim Fragments and Proving Artifacts).}
+Compute nodes return the lookup-relevant artifacts to the coordinator, including
+the ability to commit to the compressed witness polynomial $\tilde{e}$ and to
+provide queried openings and auxiliary evaluations required by the lookup
+argument.
+These artifacts relate the incoming output claim to the unknown activation input
+polynomial but do not determine the next evaluation point.
+
+\textbf{Step 5 (Check Claim and Write to Transcript).}
+The coordinator commits (with compute-node assistance) to the witness polynomials
+used in the lookup protocol and runs a lookup argument proving that all compressed
+values $\{e_i\}$ belong to the compressed public table
+\[
+\mathcal{T}_f^\gamma := \{\, u + \gamma\cdot f(u) \mid u \in \mathbb{F} \,\}.
+\]
+To enforce continuity across layers, the coordinator additionally performs a
+same-polynomial check ensuring that the committed output polynomial used in the
+lookup argument satisfies
+\[
+\tilde{y}_{\mathrm{lookup}}(\mathbf{r}_y)
+=
+\tilde{y}(\mathbf{r}_y)
+=
+v_y.
+\]
+All accepted messages and derived values are appended deterministically to the
+transcript, enforcing correctness without trusting any compute node.
+
+\textbf{Step 6 (Finalize Layer Proof and Add Proofs).}
+Upon successful verification, the coordinator finalizes the activation-layer proof
+$\pi_{\mathsf{act}}$ and incorporates it into the global proof object.
+Using the updated transcript, it deterministically derives a fresh random point
+$\mathbf{r}_x$ and emits the outgoing input-side claim
+\[
+\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x),
+\qquad v_x=\tilde{x}(\mathbf{r}_x),
+\]
+which summarizes the verified activation relation.
+
+\textbf{Step 7 (Post. Repeat on Next Layer).}
+The outgoing claim $\mathcal{C}_{\mathrm{in}}$ is passed to the preceding layer,
+where the same distributed proving workflow is applied.
+
+\begin{table*}[t]
+\centering
+\caption{Activation Layer Proving (Lookup-Based Nonlinearity; Layer-Local View Within the Global Workflow)}
+\label{tab:activation-protocol}
+\small
+\setlength\tabcolsep{6pt}
+\begin{tabular}{@{}p{0.17\textwidth} p{0.17\textwidth} p{0.56\textwidth}@{}}
+\toprule
+\textbf{Phase (Global Step)} & \textbf{Executor} & \textbf{Description} \\
+\midrule
+
+Step 1: Pre. Initialization
+& Coordinator
+& Load immutable context $\texttt{ctx}$ (activation type $f$, public lookup table specification, and PCS/protocol parameters); initialize the layer transcript state; receive $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$ with $v_y=\tilde{y}(\mathbf{r}_y)$. \\
+
+\midrule
+Step 2: Generating FS Challenges
+& Transcript (FS, maintained by Coordinator)
+& Derive transcript-bound challenges for the activation protocol, including the pair-compression challenge $\gamma$. \\
+
+\midrule
+Step 3: Completing Proving Tasks
+& Compute node(s)
+& Using private witness pairs $(x_i,y_i)$ from inference (with $y_i=f(x_i)$), compute compressed values $e_i := x_i + \gamma\cdot y_i$ and prepare auxiliary witness data required by the lookup protocol (without updating the global transcript). \\
+
+\midrule
+Step 4: Generating Claim Fragments \& Proving Artifacts
+& Compute node(s) $\rightarrow$ Coordinator
+& Return proving artifacts needed by the coordinator: claimed evaluations and queried openings for witness commitments (e.g., for the polynomial encoding $\{e_i\}$) and any auxiliary evaluations required by the lookup argument. These artifacts are sufficient for the coordinator to derive the next claim, but do not determine the next evaluation point. \\
+
+\midrule
+Step 5: Check Claim \& Write to Transcript
+& Coordinator
+& Commit (with compute-node assistance) to witness polynomials used in the lookup protocol and verify that $\{e_i\}\subseteq \mathcal{T}_f^\gamma=\{u+\gamma f(u)\mid u\in\mathbb{F}\}$ via a lookup argument under transcript-derived challenges. Enforce continuity via a same-polynomial check binding the committed output polynomial to the incoming claim at $\mathbf{r}_y$. Append accepted messages deterministically to the transcript. \\
+
+\midrule
+Step 6: Finalize Layer Proof \& Add Proofs
+& Coordinator
+& Finalize the activation-layer proof $\pi_{\mathsf{act}}$ and incorporate it into the global proof object. Derive a fresh point $\mathbf{r}_x$ from the updated transcript and form the outgoing input-side claim $\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x)$ with $v_x=\tilde{x}(\mathbf{r}_x)$. \\
+
+\midrule
+Step 7: Post. Repeat on Next Layer
+& Coordinator
+& Propagate $\mathcal{C}_{\mathrm{in}}$ to the preceding layer in the claim chain and repeat the workflow. \\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Convolution Layer Proving Protocol}
+
+A convolution layer is a structured linear transformation with weight sharing.
+Let $\mathbf{X} \in \mathbb{F}^{k_x \times n_x \times n_x}$ denote the input tensor,
+$\mathbf{W} \in \mathbb{F}^{k_w \times k_x \times n_w \times n_w}$ the convolution
+kernel, and $\mathbf{Y} \in \mathbb{F}^{k_w \times n_x \times n_x}$ the output tensor.
+ZKDI certifies correctness of the convolution via multilinear extensions (MLEs)
+and frequency-domain verification, enabling scalable distributed proving without
+entry-wise checks.
+
+As in all layers, interaction with neighboring layers is mediated exclusively
+through claims.
+The convolution layer consumes an incoming \emph{output-side} claim
+\[
+\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_Y,v_Y),
+\qquad v_Y=\tilde{Y}(\mathbf{r}_Y),
+\]
+and produces an \emph{input-side} claim
+\[
+\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_X,v_X),
+\qquad v_X=\tilde{X}(\mathbf{r}_X),
+\]
+certifying that the convolution relation holds under the committed model
+parameters.
+We now describe how the convolution layer instantiates the distributed proving
+workflow of Section~\ref{sec:overview}.
+
+\begin{table*}[t]
+\centering
+\caption{Convolution Layer Proving (Frequency-Domain Verification; Layer-Local View Within the Global Workflow)}
+\label{tab:conv-protocol}
+\small
+\setlength\tabcolsep{6pt}
+\begin{tabular}{@{}p{0.18\textwidth} p{0.17\textwidth} p{0.55\textwidth}@{}}
+\toprule
+\textbf{Phase (Global Step)} & \textbf{Executor} & \textbf{Description} \\
+\midrule
+
+Step 1: Pre. Initialization
+& Coordinator
+& Load immutable context $\texttt{ctx}$ (convolution shapes, stride/padding rules,
+FFT/encoding parameters, and commitment/PCS parameters for $\tilde{W}$ and
+$\tilde{b}$); initialize the transcript state; receive the output-side claim
+$\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_Y,v_Y)$. \\
+
+\midrule
+Step 2: Generating FS Challenges
+& Transcript (FS, maintained by Coordinator)
+& Derive transcript-bound challenges required for frequency-domain verification
+and sumcheck-style aggregation of partitioned products. \\
+
+\midrule
+Step 3: Completing Proving Tasks
+& Compute node(s)
+& Using private witness partitions of $\mathbf{X}$ and $\mathbf{Y}$, compute
+transcript-independent artifacts: FFT encodings $\hat{\mathbf{X}}_p$, partial
+frequency-domain products $\hat{\mathbf{Y}}_p=\hat{\mathbf{X}}_p\odot\hat{\mathbf{W}}_p$,
+and auxiliary polynomial evaluations for assigned partitions $p$. \\
+
+\midrule
+Step 4: Generating Claim Fragments \& Proving Artifacts
+& Compute node(s) $\rightarrow$ Coordinator
+& Return partial products $\hat{\mathbf{Y}}_p$, auxiliary evaluations, and required
+openings or commitment fragments.
+These artifacts relate the output claim to the convolution input polynomial but
+do not determine the next evaluation point. \\
+
+\midrule
+Step 5: Check Claim \& Write to Transcript
+& Coordinator
+& Verify algebraic consistency of returned artifacts: enforce
+$\sum_p \hat{\mathbf{Y}}_p + \tilde{b}(\mathbf{r}_Y) = \tilde{Y}(\mathbf{r}_Y)$ and
+perform frequency-domain product and inverse-transform consistency checks via
+sumcheck-style protocols.
+Append all accepted messages deterministically to the transcript. \\
+
+\midrule
+Step 6: Finalize Layer Proof \& Add Proofs
+& Coordinator
+& Finalize the convolution-layer proof $\pi_{\mathsf{conv}}$ and incorporate it
+into the global proof object.
+Derive a fresh random point $\mathbf{r}_X$ from the updated transcript and form
+the outgoing input-side claim $\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_X,v_X)$ with
+$v_X=\tilde{X}(\mathbf{r}_X)$. \\
+
+\midrule
+Step 7: Post. Repeat on Next Layer
+& Coordinator
+& Propagate $\mathcal{C}_{\mathrm{in}}$ to the preceding layer in the claim chain
+and repeat the workflow. \\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Step-by-step protocol (Steps 1--7).}
+We summarize the convolution proving procedure following the global seven-step
+workflow.
+
+\begin{enumerate}
+    \item \textbf{Step 1 (Pre. Initialization).}
+    The coordinator loads the convolution-specific context $\texttt{ctx}$,
+    including shapes, stride/padding rules, FFT/encoding parameters, and
+    commitment/PCS parameters for $\tilde{W}$ and $\tilde{b}$.
+    It initializes the transcript state and receives the incoming output-side
+    claim $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_Y,v_Y)$.
+
+    \item \textbf{Step 2 (Generating Fiat--Shamir Challenges).}
+    From the current transcript and $\mathcal{C}_{\mathrm{out}}$, the coordinator
+    deterministically derives all Fiat--Shamir challenges required for
+    frequency-domain product verification and aggregation across partitions.
+
+    \item \textbf{Step 3 (Completing Proving Tasks).}
+    Each compute node holds private witness partitions of $\mathbf{X}$ and
+    $\mathbf{Y}$.
+    Using the transcript-bound challenges, it computes transcript-independent
+    artifacts, including FFT encodings $\hat{\mathbf{X}}_p$ and partial
+    frequency-domain products
+    $\hat{\mathbf{Y}}_p=\hat{\mathbf{X}}_p\odot\hat{\mathbf{W}}_p$, together with
+    auxiliary polynomial evaluations.
+
+    \item \textbf{Step 4 (Generating Claim Fragments and Proving Artifacts).}
+    Compute nodes return the partial products $\hat{\mathbf{Y}}_p$, auxiliary
+    evaluations, and required openings or commitment fragments to the coordinator.
+    These artifacts relate the output claim to the convolution input polynomial
+    but do not determine the next evaluation point.
+
+    \item \textbf{Step 5 (Check Claim and Write to Transcript).}
+    The coordinator validates all returned artifacts for algebraic consistency.
+    In particular, it verifies
+    \[
+        \sum_p \hat{\mathbf{Y}}_p + \tilde{b}(\mathbf{r}_Y) = \tilde{Y}(\mathbf{r}_Y),
+    \]
+    and enforces frequency-domain product and inverse-transform consistency via
+    sumcheck-style protocols.
+    All accepted messages are appended deterministically to the transcript.
+
+    \item \textbf{Step 6 (Finalize Layer Proof and Add Proofs).}
+    Upon successful verification, the coordinator finalizes the convolution-layer
+    proof $\pi_{\mathsf{conv}}$ and incorporates it into the global proof object.
+    Using the updated transcript, it derives a fresh random point $\mathbf{r}_X$
+    and emits the outgoing input-side claim
+    \[
+        \mathcal{C}_{\mathrm{in}}=(\mathbf{r}_X,\tilde{X}(\mathbf{r}_X)).
+    \]
+
+    \item \textbf{Step 7 (Post. Repeat on Next Layer).}
+    The outgoing claim is passed to the preceding layer in the claim chain, where
+    the same distributed proving workflow is applied.
+\end{enumerate}
+
+\paragraph{Summary.}
+In the convolution layer, compute nodes generate transcript-independent
+frequency-domain artifacts over private witness partitions, while the coordinator
+maintains transcript consistency, derives Fiat--Shamir challenges, and enforces
+algebraic correctness via sumcheck-style checks.
+This separation of responsibilities enables scalable distributed proving while
+preserving soundness even in the presence of untrusted compute nodes.
+
+\paragraph{Step-by-step protocol (Steps 1--7).}
+We instantiate the global seven-step workflow for MaxPool layers using a lookup
+and zerocheck decomposition.
+
+\begin{enumerate}
+    \item \textbf{Step 1 (Pre. Initialization).}
+    The coordinator loads the pooling-specific immutable context $\texttt{ctx}$,
+    including window geometry (kernel/stride), value and range encoding, the public
+    nonnegative range table $T$, and PCS/protocol parameters.
+    It initializes the transcript state and receives the output-side claim
+    $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$, fixing the transcript-bound
+    evaluation point $\mathbf{r}_y$.
+
+    \item \textbf{Step 2 (Generating Fiat--Shamir Challenges).}
+    From the current transcript and $\mathcal{C}_{\mathrm{out}}$, the coordinator
+    deterministically derives all Fiat--Shamir challenges required by the lookup
+    and zerocheck subprotocols used in pooling verification.
+
+    \item \textbf{Step 3 (Completing Proving Tasks).}
+    Each compute node holds private witness data from inference, including pooling
+    window values $\{x_{i,j}\}$ and outputs $\{y_i\}$.
+    Using the transcript-bound challenges, it prepares local witness data for
+    difference values $d_{i,j}=y_i-x_{i,j}$ and any auxiliary information required
+    by the lookup and zerocheck arguments.
+
+    \item \textbf{Step 4 (Generating Claim Fragments and Proving Artifacts).}
+    Compute nodes return the witness-dependent artifacts required for proving,
+    including claimed evaluations and openings for commitments to $\{y_i\}$ and
+    $\{d_{i,j}\}$, together with auxiliary values needed by the subprotocols.
+    These artifacts relate the output claim to the pooling input polynomial but do
+    not determine the next evaluation point.
+
+    \item \textbf{Step 5 (Check Claim and Write to Transcript).}
+    The coordinator verifies pooling correctness by enforcing:
+    (i) continuity via a same-polynomial check binding the committed output
+    polynomial to $\mathcal{C}_{\mathrm{out}}$ at $\mathbf{r}_y$;
+    (ii) difference consistency $d_{i,j}=y_i-x_{i,j}$;
+    (iii) upper-boundedness via a lookup argument over $T$ ensuring $x_{i,j}\le y_i$
+    for all $i,j$; and
+    (iv) attainment via a zerocheck enforcing $\prod_j d_{i,j}=0$ for each pooling
+    window.
+    All accepted messages are appended deterministically to the transcript.
+
+    \item \textbf{Step 6 (Finalize Layer Proof and Add Proofs).}
+    Upon successful verification, the coordinator finalizes the pooling-layer proof
+    $\pi_{\mathsf{pool}}$ and incorporates it into the global proof object.
+    Using the updated transcript, it derives a fresh random point $\mathbf{r}_x$
+    and emits the outgoing input-side claim
+    \[
+        \mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,\tilde{x}(\mathbf{r}_x)).
+    \]
+
+    \item \textbf{Step 7 (Post. Repeat on Next Layer).}
+    The outgoing claim is passed to the preceding layer, where the same distributed
+    proving workflow is applied.
+\end{enumerate}
+
+\paragraph{Summary.}
+Pooling correctness is certified by decomposing MaxPool into two verifiable
+properties under fixed encoding:
+(i) \emph{upper-boundedness}, enforced via a lookup argument ensuring
+$x_{i,j}\le y_i$; and
+(ii) \emph{attainment}, enforced via a zerocheck guaranteeing the existence of an
+index $j$ such that $x_{i,j}=y_i$.
+Throughout, compute nodes provide only layer-local witness artifacts, while the
+coordinator maintains transcript consistency and orchestrates all subprotocols,
+enabling sound distributed verification with untrusted compute nodes.
+\begin{table*}[t]
+\centering
+\caption{Pooling Layer Proving (Lookup + Zerocheck Decomposition; Layer-Local View Within the Global Workflow)}
+\label{tab:pooling-protocol}
+\small
+\setlength\tabcolsep{6pt}
+\begin{tabular}{@{}p{0.18\textwidth} p{0.17\textwidth} p{0.55\textwidth}@{}}
+\toprule
+\textbf{Phase (Global Step)} & \textbf{Executor} & \textbf{Description} \\
+\midrule
+
+Step 1: Pre. Initialization
+& Coordinator
+& Load immutable context $\texttt{ctx}$, including pooling window geometry
+(kernel/stride), value/range encoding, public nonnegative range table $T$, and
+PCS/protocol parameters; initialize the transcript state; receive the output-side
+claim $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$. \\
+
+\midrule
+Step 2: Generating FS Challenges
+& Transcript (FS, maintained by Coordinator)
+& Derive transcript-bound challenges required by the lookup and zerocheck
+subprotocols used in pooling verification. \\
+
+\midrule
+Step 3: Completing Proving Tasks
+& Compute node(s)
+& Using private witness data from inference, compute local window values
+$\{x_{i,j}\}$ and outputs $\{y_i\}$, and prepare auxiliary witness data required
+to form difference values $d_{i,j}=y_i-x_{i,j}$ for all pooling windows. \\
+
+\midrule
+Step 4: Generating Claim Fragments \& Proving Artifacts
+& Compute node(s) $\rightarrow$ Coordinator
+& Return witness-dependent artifacts required for proving, including claimed
+evaluations and openings for commitments to $\{y_i\}$ and $\{d_{i,j}\}$, together
+with auxiliary values needed for lookup and zerocheck arguments.
+These artifacts relate the output claim to the pooling input polynomial but do not
+determine the next evaluation point. \\
+
+\midrule
+Step 5: Check Claim \& Write to Transcript
+& Coordinator
+& Verify pooling correctness by enforcing:
+(i) continuity via a same-polynomial check binding the committed output polynomial
+to $\mathcal{C}_{\mathrm{out}}$ at $\mathbf{r}_y$;
+(ii) difference consistency $d_{i,j}=y_i-x_{i,j}$;
+(iii) upper-boundedness via lookup over $T$ ensuring $x_{i,j}\le y_i$; and
+(iv) attainment via zerocheck enforcing $\prod_j d_{i,j}=0$ for each window.
+Append all accepted messages deterministically to the transcript. \\
+
+\midrule
+Step 6: Finalize Layer Proof \& Add Proofs
+& Coordinator
+& Finalize the pooling-layer proof $\pi_{\mathsf{pool}}$ and incorporate it into
+the global proof object.
+Derive a fresh random point $\mathbf{r}_x$ from the updated transcript and form the
+outgoing input-side claim $\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x)$ with
+$v_x=\tilde{x}(\mathbf{r}_x)$. \\
+
+\midrule
+Step 7: Post. Repeat on Next Layer
+& Coordinator
+& Propagate $\mathcal{C}_{\mathrm{in}}$ to the preceding layer and repeat the
+workflow. \\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\subsection{Requantization Layer Proving Protocol}
+
+Requantization (Requant) stabilizes intermediate value ranges in quantized
+inference by applying a fixed scaling rule to each element.
+Concretely, for an input vector $\mathbf{x}\in\mathbb{F}^n$, the layer outputs
+$\mathbf{y}\in\mathbb{F}^n$ by an affine-rescale-and-shift rule with fixed public
+parameters.
+A convenient algebraic form is
+\[
+t_i := \alpha \cdot x_i + \beta,\qquad
+t_i = 2^k \cdot y_i + r_i,
+\]
+where $\alpha,\beta,k$ are public layer parameters and $r_i$ is a remainder
+encoding the rounding/truncation behavior.
+Correctness reduces to (i) a linear relation between $(x_i,y_i,r_i)$ and (ii) a
+range constraint on $r_i$ (e.g., $r_i\in\{0,1,\dots,2^k-1\}$), which can be
+enforced by a public range lookup table.
+
+As in all layers, interaction with neighboring layers is mediated exclusively
+through claims.
+The requant layer consumes an incoming \emph{output-side} claim on the requant
+output polynomial
+\[
+\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y),
+\qquad v_y=\tilde{y}(\mathbf{r}_y),
+\]
+and produces an \emph{input-side} claim on the pre-requant input polynomial
+\[
+\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x),
+\qquad v_x=\tilde{x}(\mathbf{r}_x),
+\]
+together with a proof that the committed requant parameters and rounding rule are
+satisfied.
+
+\begin{table*}[t]
+\centering
+\caption{Requantization Layer Proving (Remainder Decomposition + Range Lookup; Layer-Local View Within the Global Workflow)}
+\label{tab:requant-protocol}
+\small
+\setlength\tabcolsep{6pt}
+\begin{tabular}{@{}p{0.18\textwidth} p{0.17\textwidth} p{0.55\textwidth}@{}}
+\toprule
+\textbf{Phase (Global Step)} & \textbf{Executor} & \textbf{Description} \\
+\midrule
+
+Step 1: Pre. Initialization
+& Coordinator
+& Load immutable context $\texttt{ctx}$ (public requant parameters $\alpha,\beta,k$,
+value encoding, range table $T_k=\{0,\dots,2^k-1\}$, and PCS/protocol parameters);
+initialize transcript state; receive output-side claim
+$\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$. \\
+
+\midrule
+Step 2: Generating FS Challenges
+& Transcript (FS, maintained by Coordinator)
+& Derive transcript-bound challenges required by commitment, linear-relation checks,
+and range-lookup checks for the remainder witness. \\
+
+\midrule
+Step 3: Completing Proving Tasks
+& Compute node(s)
+& Using private inference witnesses, compute local tuples $(x_i,y_i)$ and construct
+remainders $r_i$ satisfying $\,\alpha x_i+\beta = 2^k y_i + r_i\,$ for all $i$. \\
+
+\midrule
+Step 4: Generating Claim Fragments \& Proving Artifacts
+& Compute node(s) $\rightarrow$ Coordinator
+& Return witness-dependent artifacts needed for proving, including openings/evaluations
+for commitments to $\tilde{x},\tilde{y}$ and the remainder polynomial $\tilde{r}$,
+and auxiliary values required by the linear-relation and range-lookup subprotocols.
+Artifacts do not determine the next evaluation point. \\
+
+\midrule
+Step 5: Check Claim \& Write to Transcript
+& Coordinator
+& Enforce (i) continuity binding $\tilde{y}$ to $\mathcal{C}_{\mathrm{out}}$ at
+$\mathbf{r}_y$; (ii) linear-relation consistency
+$\alpha \tilde{x} + \beta = 2^k \tilde{y} + \tilde{r}$ via a polynomial identity/zerocheck;
+and (iii) range correctness $\{r_i\}\subseteq T_k$ via a lookup argument.
+Append accepted messages deterministically to the transcript. \\
+
+\midrule
+Step 6: Finalize Layer Proof \& Add Proofs
+& Coordinator
+& Finalize the requant-layer proof $\pi_{\mathsf{rq}}$ and incorporate it into the global
+proof object. Derive a fresh point $\mathbf{r}_x$ from the updated transcript and form
+the outgoing input-side claim $\mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,v_x)$ with
+$v_x=\tilde{x}(\mathbf{r}_x)$. \\
+
+\midrule
+Step 7: Post. Repeat on Next Layer
+& Coordinator
+& Propagate $\mathcal{C}_{\mathrm{in}}$ to the preceding layer and repeat the workflow. \\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Step-by-step protocol (Steps 1--7).}
+We instantiate the global seven-step workflow for requantization via a remainder
+decomposition and range lookup.
+
+\begin{enumerate}
+    \item \textbf{Step 1 (Pre. Initialization).}
+    The coordinator loads the requant-specific context $\texttt{ctx}$, including
+    the public parameters $\alpha,\beta,k$, value encoding rules, the public range
+    table $T_k=\{0,\dots,2^k-1\}$, and PCS/protocol parameters.
+    It initializes the transcript state and receives the output-side claim
+    $\mathcal{C}_{\mathrm{out}}=(\mathbf{r}_y,v_y)$, fixing the transcript-bound point
+    $\mathbf{r}_y$.
+
+    \item \textbf{Step 2 (Generating Fiat--Shamir Challenges).}
+    From the current transcript and $\mathcal{C}_{\mathrm{out}}$, the coordinator
+    deterministically derives all Fiat--Shamir challenges required for the commitment
+    openings, linear-relation checks, and range-lookup checks.
+
+    \item \textbf{Step 3 (Completing Proving Tasks).}
+    Each compute node holds private inference witnesses for the requant layer, namely
+    $(x_i,y_i)$ satisfying the deployed scaling rule.
+    It constructs a remainder witness $r_i$ such that
+    \[
+        \alpha x_i + \beta = 2^k y_i + r_i \qquad \forall i,
+    \]
+    and prepares any auxiliary witness information required by the subsequent
+    subprotocols.
+    This computation is local and does not modify the global transcript.
+
+    \item \textbf{Step 4 (Generating Claim Fragments and Proving Artifacts).}
+    Compute nodes return witness-dependent artifacts required for proving, including
+    openings/evaluations for commitments to $\tilde{x},\tilde{y}$ and the remainder
+    polynomial $\tilde{r}$, together with auxiliary values required by the
+    linear-relation and range-lookup checks.
+    These artifacts relate the output claim to the unknown input polynomial but do not
+    determine the next evaluation point.
+
+    \item \textbf{Step 5 (Check Claim and Write to Transcript).}
+    The coordinator enforces requant correctness via three checks.
+    \emph{Continuity:} a same-polynomial check binds the committed output polynomial to
+    the incoming claim $\mathcal{C}_{\mathrm{out}}$ at $\mathbf{r}_y$.
+    \emph{Linear relation:} it verifies the polynomial identity
+    \[
+        \alpha\cdot \tilde{x}(\mathbf{u}) + \beta
+        \;=\;
+        2^k \cdot \tilde{y}(\mathbf{u}) + \tilde{r}(\mathbf{u})
+        \quad \text{for all } \mathbf{u}\in\{0,1\}^{\log n},
+    \]
+    using a zerocheck-style argument.
+    \emph{Range of remainders:} it proves $\{r_i\}\subseteq T_k$ via a lookup argument,
+    which enforces the intended rounding/truncation semantics.
+    All accepted messages are appended deterministically to the transcript.
+
+    \item \textbf{Step 6 (Finalize Layer Proof and Add Proofs).}
+    Upon successful verification, the coordinator finalizes the requant-layer proof
+    $\pi_{\mathsf{rq}}$ and incorporates it into the global proof object.
+    Using the updated transcript, it derives a fresh random point $\mathbf{r}_x$ and emits
+    the outgoing input-side claim
+    \[
+        \mathcal{C}_{\mathrm{in}}=(\mathbf{r}_x,\tilde{x}(\mathbf{r}_x)).
+    \]
+
+    \item \textbf{Step 7 (Post. Repeat on Next Layer).}
+    The outgoing claim is passed to the preceding layer in the claim chain, where the same
+    distributed proving workflow is applied.
+\end{enumerate}
+
+\paragraph{Summary.}
+Requantization correctness is certified by decomposing the scaling rule into a
+linear identity with an explicit remainder witness and a range constraint on the
+remainder.
+Compute nodes provide only layer-local witness artifacts (including the remainder
+polynomial), while the coordinator maintains transcript consistency, checks all
+returned artifacts, and finalizes the proof and next-layer claim.
+This yields sound verification of quantized rescaling even with untrusted compute
+nodes.
+
+
+\subsection{Composition of Layer Proofs}
+
+While each layer admits an independent proving and verification procedure, the
+correctness of a complete neural network inference requires these local arguments
+to compose into a single coherent end-to-end statement.
+ZKDI achieves this by elevating layer boundaries to cryptographic interfaces and
+linking consecutive layers exclusively through compact, transcript-bound claims
+on intermediate activations.
+This design yields a unified verification structure without constructing a
+monolithic verification circuit for the entire network.
+
+Consider a forward model with layers $L_1,L_2,\ldots,L_T$ and intermediate
+activations $\mathbf{a}_0,\mathbf{a}_1,\ldots,\mathbf{a}_T$, where $\mathbf{a}_0$
+is the model input and $\mathbf{a}_T$ is the model output.
+ZKDI organizes proving and verification in reverse order, propagating claims from
+the output back to the input.
+At each layer boundary $t$, the protocol maintains a claim
+$\mathcal{C}_t=(\mathbf{r}_t,v_t)$ that binds the activation polynomial
+$\tilde{a}_t$ at a Fiat--Shamir-derived point $\mathbf{r}_t$, asserting
+$v_t=\tilde{a}_t(\mathbf{r}_t)$.
+These claims are the sole cryptographic dependencies between adjacent layers:
+no layer accesses witnesses or proof material from non-adjacent layers, and the
+verifier never needs to read intermediate activations.
+
+Each layer $L_t$ exposes a standardized interface that consumes an incoming
+(output-side) claim $\mathcal{C}_t$ and, upon successful verification, produces
+(i) a layer proof $\pi_t$ attesting that $\mathcal{C}_t$ is consistent with the
+layer relation under fixed model parameters, and (ii) an outgoing (input-side)
+claim $\mathcal{C}_{t-1}$ on $\tilde{a}_{t-1}$.
+In terms of the global workflow, this transformation corresponds precisely to the
+finalization step of the layer protocol, where a verified proof instance yields
+the next claim in the chain.
+Verification checks this interface using only the immutable context
+$\texttt{ctx}$, the incoming and outgoing claims, and the transcript.
+All challenges are derived deterministically via the Fiat--Shamir heuristic, so
+the transcript enforces global consistency of randomness and claim points across
+the entire network.
+
+End-to-end verification therefore reduces to a simple sequential procedure.
+Starting from an initial claim derived from the declared model output
+$\mathbf{a}_T$, the verifier iteratively checks
+$\pi_T,\pi_{T-1},\ldots,\pi_1$, updating the current claim from
+$\mathcal{C}_t$ to $\mathcal{C}_{t-1}$ after each successful step.
+After all layers are verified, the verifier anchors the terminal claim to the
+stated model input $\mathbf{a}_0$ by evaluating the input encoding at the final
+transcript-bound point.
+This structure provides global integrity while keeping verification local,
+linear in the number of layers, and independent of the full computation trace.
+
+The same compositional structure naturally supports distributed inference
+deployments.
+ZKDI targets verification in distributed inference without altering the execution
+dataflow: compute nodes already possess the local tensors and witnesses generated
+during their assigned partitions.
+A coordinator maintains a transcript-consistent view of the protocol and assembles
+per-layer proofs in a fixed deterministic order, requesting from each compute node
+only the layer-local quantities needed to finalize the corresponding proof step
+(e.g., specific evaluations, openings, or auxiliary witness-derived polynomials).
+Beyond the communication already required for distributed inference, ZKDI
+introduces only lightweight cryptographic artifacts: the one-time immutable
+context $\texttt{ctx}$ and the compact claims and proofs that link layers together.
+The verifier logic and transcript evolution are identical in centralized and
+distributed settings.
+
+Finally, soundness follows by induction over the claim chain in reverse order.
+If an incoming claim $\mathcal{C}_t$ is valid and the corresponding layer proof
+$\pi_t$ verifies under the transcript-derived challenges, then the outgoing claim
+$\mathcal{C}_{t-1}$ is valid and can safely serve as input to the next step.
+Consequently, successful verification of the entire claim chain, together with
+the final anchoring to the stated input $\mathbf{a}_0$, implies correctness of the
+full inference.
+By elevating layer boundaries to first-class protocol interfaces, ZKDI reconciles
+fine-grained layer-level verification with end-to-end integrity guarantees under
+the same cryptographic assumptions in both centralized and distributed
+deployments.

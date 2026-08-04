@@ -1,0 +1,269 @@
+# ZKML Paper Experiment Suite - Model Family Edition
+# 
+# This suite supports model families with S/M/L scales
+# - calibration: Quick validation (S scale only, 2 workers)
+# - paper_matrix: Full experiments (multiple scales × worker counts)
+#
+# Usage:
+#   zkml-master --suite example_suite_paper.yaml --run calibration_mnist_mlp_S
+#   zkml-worker --suite example_suite_paper.yaml (repeat for each worker)
+
+version: 1
+
+# Suite metadata
+suite:
+  name: "paper_experiments_family"
+  output_dir: "outputs"
+  run_tag: "family_v1"
+  repeat: 1
+  seed: 42
+
+# Timeout configuration
+timeouts:
+  worker_register_s: 600
+  stage_ack_s: 600
+  execute_result_s: 600
+
+# Cluster configuration (update IPs for real deployment)
+cluster:
+  master_bind: "0.0.0.0:6000"
+  workers:
+    - worker_id: 1
+      role: "Normal"
+      bind: "0.0.0.0:6001"
+      master: "127.0.0.1:6000"
+      name: "worker-1"
+    - worker_id: 2
+      role: "Normal"
+      bind: "0.0.0.0:6002"
+      master: "127.0.0.1:6000"
+      name: "worker-2"
+    - worker_id: 3
+      role: "Normal"
+      bind: "0.0.0.0:6003"
+      master: "127.0.0.1:6000"
+      name: "worker-3"
+    - worker_id: 4
+      role: "Normal"
+      bind: "0.0.0.0:6004"
+      master: "127.0.0.1:6000"
+      name: "worker-4"
+
+# Experiments
+experiments:
+  # ============================================================================
+  # CALIBRATION GROUP - Quick Validation (S scale only, 2 workers)
+  # Purpose: Verify all model families work within 1-10 minute target
+  # ============================================================================
+  
+  - name: "calibration_mnist_mlp_S"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "mnist_mlp_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "calibration_mnist_cnn_S"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/mnist_cnn_lenet_S.onnx"
+      scale_label: "mnist_cnn_lenet_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "calibration_cifar_cnn_S"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "cifar_cnn_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "calibration_cifar_vgg_S"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_vgg_tiny_nopad_S.onnx"
+      scale_label: "cifar_vgg_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "calibration_cifar_alex_S"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_alexnet_lite_nopad_S.onnx"
+      scale_label: "cifar_alex_S"
+    distributed:
+      num_workers: 2
+
+  # ============================================================================
+  # PAPER MATRIX GROUP - Full Scale Study
+  # Purpose: Evaluate scaling behavior across model sizes and worker counts
+  # Models: Selected scales (S/M/L) × Workers: [2, 3, 4]
+  # ============================================================================
+  
+  # MNIST MLP Family
+  - name: "paper_mnist_mlp_S_w2"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "mnist_mlp_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "paper_mnist_mlp_S_w3"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "mnist_mlp_S"
+    distributed:
+      num_workers: 3
+  
+  - name: "paper_mnist_mlp_M_w2"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_M.onnx"
+      scale_label: "mnist_mlp_M"
+    distributed:
+      num_workers: 2
+  
+  - name: "paper_mnist_mlp_M_w3"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_M.onnx"
+      scale_label: "mnist_mlp_M"
+    distributed:
+      num_workers: 3
+  
+  - name: "paper_mnist_mlp_L_w3"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_L.onnx"
+      scale_label: "mnist_mlp_L"
+    distributed:
+      num_workers: 3
+  
+  - name: "paper_mnist_mlp_L_w4"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_L.onnx"
+      scale_label: "mnist_mlp_L"
+    distributed:
+      num_workers: 4
+
+  # CIFAR CNN Family
+  - name: "paper_cifar_cnn_S_w2"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "cifar_cnn_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "paper_cifar_cnn_M_w3"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_M.onnx"
+      scale_label: "cifar_cnn_M"
+    distributed:
+      num_workers: 3
+  
+  - name: "paper_cifar_cnn_L_w4"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_L.onnx"
+      scale_label: "cifar_cnn_L"
+    distributed:
+      num_workers: 4
+
+  # CIFAR VGG Family
+  - name: "paper_cifar_vgg_S_w2"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_vgg_tiny_nopad_S.onnx"
+      scale_label: "cifar_vgg_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "paper_cifar_vgg_M_w3"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_vgg_tiny_nopad_M.onnx"
+      scale_label: "cifar_vgg_M"
+    distributed:
+      num_workers: 3
+
+  # ============================================================================
+  # EQUIVALENCE TESTS - Verify local vs distributed consistency
+  # ============================================================================
+  
+  - name: "equivalence_mnist_mlp_S"
+    kind: "equivalence"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "mnist_mlp_S"
+    distributed:
+      num_workers: 2
+  
+  - name: "equivalence_cifar_cnn_S"
+    kind: "equivalence"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "cifar_cnn_S"
+    distributed:
+      num_workers: 2
+
+  # ============================================================================
+  # MALICIOUS DETECTION TEST
+  # ============================================================================
+  
+  - name: "malicious_mnist_mlp_S"
+    kind: "malicious"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "mnist_mlp_S"
+    distributed:
+      num_workers: 2
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"

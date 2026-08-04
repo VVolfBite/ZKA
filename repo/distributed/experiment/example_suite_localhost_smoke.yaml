@@ -1,0 +1,81 @@
+# ZKML Localhost Smoke Test Suite
+# 
+# Minimal suite for local multi-process testing (3 workers)
+# Runs 3 quick experiments to validate the full pipeline (including repeat functionality)
+#
+# Usage:
+#   Master: zkml-master --suite example_suite_localhost_smoke.yaml
+#   Worker: zkml-worker --suite example_suite_localhost_smoke.yaml (repeat 3 times with different ZKML_BIND_ADDR)
+
+version: 1
+
+# Suite metadata
+suite:
+  name: "localhost_smoke"
+  output_dir: "outputs"
+  run_tag: "smoke_v1"
+  repeat: 1
+  seed: 42
+
+# Timeout configuration
+timeouts:
+  worker_register_s: 120
+  stage_ack_s: 120
+  execute_result_s: 300
+
+# Cluster configuration for localhost
+cluster:
+  master_bind: "127.0.0.1:43111"
+  workers:
+    - worker_id: 1
+      role: "Normal"
+      bind: "127.0.0.1:43121"
+      master: "127.0.0.1:43111"
+      name: "worker-1"
+    - worker_id: 2
+      role: "Normal"
+      bind: "127.0.0.1:43122"
+      master: "127.0.0.1:43111"
+      name: "worker-2"
+    - worker_id: 3
+      role: "Normal"
+      bind: "127.0.0.1:43123"
+      master: "127.0.0.1:43111"
+      name: "worker-3"
+
+# Experiment definitions (minimal set for smoke testing)
+experiments:
+  # Quick performance test - MLP (with repeat=2 to test repeat functionality)
+  - name: "smoke_performance_mnist_mlp_S_3w"
+    kind: "performance"
+    mode: "both"
+    repeat: 2
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # Quick performance test - CNN
+  - name: "smoke_performance_cifar_cnn_S_3w"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # Quick equivalence test (with repeat=3 to test repeat functionality)
+  - name: "smoke_equivalence_mnist_mlp_S_3w"
+    kind: "equivalence"
+    mode: "both"
+    repeat: 3
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3

@@ -1,0 +1,201 @@
+version: 1
+suite:
+  name: cifar_alexnet_9codes
+  output_dir: outputs
+  run_tag: cifar_alexnet_full
+  repeat: 1
+  seed: 42
+timeouts:
+  worker_register_s: 120
+  stage_ack_s: 120
+  execute_result_s: 600
+cluster:
+  master_bind: 127.0.0.1:43111
+  workers:
+  - worker_id: 1
+    role: Normal
+    bind: 127.0.0.1:43121
+    master: 127.0.0.1:43111
+    name: worker-1
+  - worker_id: 2
+    role: Normal
+    bind: 127.0.0.1:43122
+    master: 127.0.0.1:43111
+    name: worker-2
+  - worker_id: 3
+    role: Normal
+    bind: 127.0.0.1:43123
+    master: 127.0.0.1:43111
+    name: worker-3
+experiments:
+- name: equiv_cifar_alexnet_S
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_S
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_M
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_M
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_L
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_L
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_ES
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_ES
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_EM
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_EM
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_EL
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_EL
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_WS
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_WS
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_WM
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_WM
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_alexnet_WL
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 3
+- name: perf_cifar_alexnet_WL
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_alexnet_lite_nopad_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 3

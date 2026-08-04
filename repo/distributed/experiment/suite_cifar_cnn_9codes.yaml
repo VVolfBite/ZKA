@@ -1,0 +1,201 @@
+version: 1
+suite:
+  name: cifar_cnn_9codes
+  output_dir: outputs
+  run_tag: cifar_cnn_full
+  repeat: 1
+  seed: 42
+timeouts:
+  worker_register_s: 120
+  stage_ack_s: 120
+  execute_result_s: 600
+cluster:
+  master_bind: 127.0.0.1:43111
+  workers:
+  - worker_id: 1
+    role: Normal
+    bind: 127.0.0.1:43121
+    master: 127.0.0.1:43111
+    name: worker-1
+  - worker_id: 2
+    role: Normal
+    bind: 127.0.0.1:43122
+    master: 127.0.0.1:43111
+    name: worker-2
+  - worker_id: 3
+    role: Normal
+    bind: 127.0.0.1:43123
+    master: 127.0.0.1:43111
+    name: worker-3
+experiments:
+- name: equiv_cifar_cnn_S
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_S
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_M
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_M
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_L
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_L
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_ES
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_ES
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_EM
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_EM
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_EL
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_EL
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_WS
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_WS
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_WM
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_WM
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_WL
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_WL
+  kind: performance
+  mode: both
+  repeat: 3
+  model:
+    type: CNN
+    path: assets/models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 3

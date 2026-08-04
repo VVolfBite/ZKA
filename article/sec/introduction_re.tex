@@ -1,0 +1,144 @@
+\section{Introduction}
+
+As the size and complexity of large language models (LLMs) continue to grow,
+and with machine learning increasingly delivered as a cloud service (MLaaS)
+\cite{MLaaS}, applications place ever tighter demands on inference latency
+and reliability. Distributed inference has therefore emerged as a practical
+approach to deploying large models efficiently by partitioning execution
+across heterogeneous nodes \cite{Distributed_DNN_Inference,CollaborativeInferenceSurvey}.
+Recent paradigms such as split and decentralized inference further improve
+scalability by parallelizing or offloading parts of the computation across
+devices and clusters \cite{SplitInference_NearEdge,Parallax,DistriFusion}.
+
+However, distributing inference across multiple nodes also introduces
+significant integrity risks when execution spans untrusted or semi-trusted
+environments. Two representative threat scenarios are illustrated in
+Figure~\ref{fig:scene}. A lazy node may skip the prescribed computation and
+directly return a simplified result to the user, yielding degraded or
+incorrect inference outcomes, as shown in Figure~\ref{fig:scene}(a). More
+seriously, a malicious node may intentionally tamper with intermediate
+activations, causing corrupted states to propagate through subsequent stages
+and ultimately poisoning the final output, with the goal of misleading users
+into erroneous decisions, as shown in Figure~\ref{fig:scene}(b). In both
+cases, incorrect intermediate states can silently propagate through the
+pipeline and corrupt the final output.
+
+These risks are not merely theoretical. Recent incidents have revealed
+malicious artifacts embedded in widely used public model repositories, such
+as Hugging Face, demonstrating that third-party model components can pose
+real adversarial threats \cite{jfrog_huggingface_malicious_models_2024,
+reversinglabs_nullifai_2025}. At a broader level, standardization efforts in
+adversarial machine learning highlight integrity attacks throughout the
+machine learning lifecycle, underscoring the need for practical end-to-end
+correctness guarantees in distributed inference \cite{nist_ai_100_2e2025}.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{\linewidth}
+\centering
+\includegraphics[width=0.9\linewidth]{Pic/scence-1.png}
+\caption{Lazy node skips computation and returns a simplified output.}
+\end{subfigure}
+
+\vspace{0.6em}
+
+\begin{subfigure}[t]{\linewidth}
+\centering
+\includegraphics[width=0.9\linewidth]{Pic/scence-2.png}
+\caption{Malicious node tampers with activations to corrupt the output.}
+\end{subfigure}
+\caption{Two representative integrity threats in distributed inference.}
+\label{fig:scene}
+\end{figure}
+
+Existing approaches address trust concerns from different angles, but none
+directly provide end-to-end correctness for distributed inference.
+Encryption-based techniques and privacy-preserving computation \cite{Fully_Homomorphic_Encryption_using_Ideal_Lattices} \zyc{(add more refs)} (including
+homomorphic encryption) are designed to protect data confidentiality under
+untrusted infrastructure, but they do not ensure that remote nodes execute
+the prescribed computation correctly.
+Trusted execution environments (TEEs)
+\cite{Survey_on_the_Security_of_Trusted_Execution_Environments} \zyc{(add more refs)} aim to enforce integrity via hardware
+isolation, yet they require strong hardware trust assumptions and can be
+challenging to deploy across heterogeneous, multi-tenant settings.
+Zero-knowledge proofs (ZKPs) \cite{Non-interactive_Zero-Knowledge_and_its_Applications} \zyc{(add more refs)} provide a general foundation for verifiable computation, and
+recent zero-knowledge machine learning (ZKML) systems (e.g., zkCNN\cite{zkCNN}, EZKL\cite{ezkl},
+zkDL\cite{zkDL}, zkLLM\cite{zkLLM}) demonstrate the feasibility of proving neural network inference. However, existing ZKML frameworks typically
+assume a centralized proving model, where a single prover executes the
+entire inference and produces a monolithic proof. This assumption
+fundamentally conflicts with distributed inference, where no single party
+observes the complete execution trace and where correctness must be enforced
+across multiple stages.
+
+To address these limitations, we propose \name,
+\blue{a zero-knowledge proof
+framework for \textbf{secure and verifiable distributed inference}. It
+distributes the proving workload across nodes: each node produces proof
+artifacts from its local execution, while a coordinating prover
+post-validates these artifacts in order, maintaining global
+consistency.}
+\red{a framework for \textbf{verifiable distributed inference} that organizes
+proof generation around stage-local witness ownership and global claim
+composition. Instead of treating distributed inference as one monolithic proof,
+\name decomposes the proof process along stage boundaries: each node retains the
+local execution state needed to justify its own computation, while a
+coordinating prover maintains a single transcript, requests stage-local
+proof-relevant artifacts, validates them in a transcript-consistent order, and
+links the resulting layer fragments into one end-to-end attestation. In this
+way, the main objective of \name is practical end-to-end verifiability for
+distributed inference, while zero-knowledge serves as the underlying proof
+technique used to certify the individual stage computations.}
+If any node deviates (lazily or maliciously), \name detects the
+failure and localizes it to the offending stage/node; in this case, no
+end-to-end proof is produced. If all nodes behave honestly, the coordinator
+aggregates stage-level artifacts into a succinct proof that end users can
+verify without trusting any intermediate node.
+
+\red{This viewpoint is important for understanding the scope of \name. The core
+idea is to make stage boundaries first-class proof interfaces. Compute nodes are
+responsible for the local execution traces and auxiliary witnesses of the
+stages they execute; the coordinator is responsible for transcript management,
+cross-stage claim consistency, and final proof assembly. As a result, \name is
+best understood as a unified protocol for proving distributed inference by
+combining local stage certification with global claim-chain composition.}
+
+The main contributions of ZKDI are as follows:
+\begin{enumerate}
+ % \item \textbf{Zero-knowledge proof framework for distributed inference.}
+%  We propose a zero-knowledge proof framework tailored to distributed inference, enabling verifiable computation across independently and mutually untrusted nodes.
+  \item \blue{\textbf{Zero-knowledge framework for verifiable distributed inference.} We design the first zero-knowledge proof framework tailored to distributed neural inference, enabling verifiable computation across independently and mutually untrusted compute nodes.}
+  
+  \item \red{\textbf{Framework for verifiable distributed inference.} We design a framework that enables verifiable neural inference across independently and mutually untrusted compute nodes by decomposing proof generation along stage boundaries. Each stage is equipped with a local proving interface, while the overall protocol composes these interfaces into one publicly verifiable end-to-end attestation.}
+  
+  \item \textbf{Continuous verifiability and end-to-end proof integrity.}
+  \blue{We propose a new protocol abstraction}
+  \red{We propose a transcript-coordinated protocol abstraction}
+  that supports \emph{continuous
+  verifiability}: as stage artifacts are produced, the coordinator can
+  \blue{validate them sequentially to localize incorrect computation.}
+  \red{validate them sequentially to localize incorrect computation. The same
+  abstraction also clarifies the hierarchy between local and global reasoning:
+  each stage is checked through a layer-local relation, while the coordinator
+  enforces cross-stage consistency by carrying a
+  single claim chain and transcript across the whole distributed pipeline.}
+  When all stages validate, \name further provides \emph{end-to-end proof
+  integrity} by producing a succinct proof that attests to the correctness of
+  the entire distributed inference pipeline.
+
+  \item \textbf{Implementation and evaluation.}
+  We implement a prototype of \name and evaluate it on multiple neural network architectures. Our results show that \name reliably detects adversarial behavior while incurring only modest overhead \zyc{(add specific numbers)} compared to centralized ZKML baselines in distributed settings.
+\end{enumerate}
+
+\red{For the rest of the paper, an important reading guide is the separation
+between three layers of abstraction. First, the \emph{operator layer}
+defines how dense, convolution, activation, pooling, and requantization
+operators are individually certified. Second, the \emph{stage layer}
+determines which compute node owns the witness and intermediate state of
+each operator instance. Third, the \emph{composition layer} maintained by the
+coordinator serializes transcript updates, propagates claims across stage
+boundaries, and packages all accepted fragments into an end-to-end proof. Much
+of the design of \name lies in making these three layers align cleanly in a
+distributed setting.}
+
+The rest of the paper is organized as follows: Section~\rom{2} presents the
+system and threat models; Section~\rom{3} reviews preliminaries; Section~\rom{4} describes the design of ZKDI; Section~\rom{5} provides the analysis; and Section~\rom{6} reports experimental results. Section~\rom{7} discusses related work, and Section~\rom{8} concludes. \zyc{(delete this para if there is no room)}

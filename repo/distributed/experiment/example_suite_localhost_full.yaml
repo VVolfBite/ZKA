@@ -1,0 +1,113 @@
+# ZKML Localhost Full Test Suite
+# 
+# Complete suite for local multi-process testing (3 workers)
+# Includes performance and equivalence experiments (NO malicious - requires separate suite)
+#
+# Usage:
+#   Master: zkml-master --suite example_suite_localhost_full.yaml
+#   Worker: zkml-worker --suite example_suite_localhost_full.yaml (repeat 3 times with different ZKML_BIND_ADDR)
+
+version: 1
+
+# Suite metadata
+suite:
+  name: "localhost_full"
+  output_dir: "outputs"
+  run_tag: "full_v1"
+  repeat: 1
+  seed: 42
+
+# Timeout configuration
+timeouts:
+  worker_register_s: 120
+  stage_ack_s: 120
+  execute_result_s: 600
+
+# Cluster configuration for localhost (all Normal workers)
+cluster:
+  master_bind: "127.0.0.1:43111"
+  workers:
+    - worker_id: 1
+      role: "Normal"
+      bind: "127.0.0.1:43121"
+      master: "127.0.0.1:43111"
+      name: "worker-1"
+    - worker_id: 2
+      role: "Normal"
+      bind: "127.0.0.1:43122"
+      master: "127.0.0.1:43111"
+      name: "worker-2"
+    - worker_id: 3
+      role: "Normal"
+      bind: "127.0.0.1:43123"
+      master: "127.0.0.1:43111"
+      name: "worker-3"
+
+# Experiment definitions (NO malicious - requires separate suite with Abnormal worker)
+experiments:
+  # 1. Performance E2E test - MLP
+  - name: "performance_e2e_mnist_mlp_S_3w"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # 2. Performance E2E test - CNN (CIFAR)
+  - name: "performance_e2e_cifar_cnn_S_3w"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # 3. Performance E2E test - VGG
+  - name: "performance_e2e_cifar_vgg_S_3w"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_vgg_tiny_nopad_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # 4. Performance E2E test - AlexNet
+  - name: "performance_e2e_cifar_alexnet_S_3w"
+    kind: "performance"
+    mode: "both"
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_alexnet_lite_nopad_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # 5. Equivalence test (local + distributed) - MLP
+  - name: "equivalence_mnist_mlp_S_3w"
+    kind: "equivalence"
+    mode: "both"
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+
+  # 6. Equivalence test - CNN with repeat
+  - name: "equivalence_cifar_cnn_S_3w"
+    kind: "equivalence"
+    mode: "both"
+    repeat: 2
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3

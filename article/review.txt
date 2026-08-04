@@ -1,0 +1,270 @@
+Dear authors,
+
+We regret to inform you that your paper has not been selected to appear 
+for USENIX Security ‘26.
+
+   Title: ZKDI: Verifiable Distributed Inference with Zero-Knowledge 
+          Proofs
+   Authors: Guoze Li (Beijing University of Posts and 
+            Telecommunications);
+            Yuchao Zhang (Beijing University of Posts and 
+            Telecommunications);
+            Dong-Yang Yu (Beijing University of Posts and 
+            Telecommunications)
+   Site: https://sec26cycle2.usenix.hotcrp.com/paper/2158
+
+Reviews and comments are included below. We hope that they will be 
+helpful to you.
+
+Thank you for submitting your work to USENIX Security ‘26. We wish you 
+every success with this work going forward.
+
+Regards,
+Ben Stock and Elissa Redmiles
+Program Committee Co-Chairs
+USENIX Security ’26
+sec26chairs@usenix.org
+
+Review #2158A
+===========================================================================
+
+Impact & Reasons to accept
+--------------------------
+The paper uses a GKR-based approach for verifiable distributed ML inference.
+
+Limitations to add
+------------------
+None
+
+Constructive suggestions to improve the paper
+---------------------------------------------
+## Framing
+
+The biggest problem with framing is the role of ZK. The paper and system are
+titled "ZKDI". Some of its theorems claim ZK. Some technical issues make the
+meaning of those theorems unclear (see below), but even more significantly, it
+is not clear what ZK or privacy mean in this setting---what secrets are being
+protected, and from whom? The ML model is assumed to be public (in ctx), and
+both the user and coordinator (the two parties that verify proofs) know the
+user's input. So, there seems to be nothing to hide.
+
+On the other hand, the role of verifiable computation is much clearer. Centering
+that would improve the paper.
+
+## Protocol ambiguities at a low level
+
+I actually liked the high-level description of the protocol very much; I
+understood very well up until Section 4.2. But, in that Section, you don't say
+what proof material is produced for each layer and you don't say how it is
+verified. You also don't say what it's relation is. Algorithm 1 is nice at a
+high level, but its subroutines (e.g., "WorkerProve") and composite data types
+(e.g., "Artifacts_t") abstract away the answers to these questions.
+
+## Interactivity and Fiat-Shamir
+
+There is much explicit discussion of the Fiat-Shamir transcript and challenges,
+throughout the protocol description and analysis. To avoid this, you could
+present your protocol as a public-coin *interactive* proof between the
+coordinator and workers. Then, you can say that this interactive proof is
+generically made non-interactive and publicly verifiable (e.g., for the user's
+benefit) via Fiat-Shamir.
+
+## Unclear theorems
+
+The meaning of the two theorems is not clear. I point out some issues here.
+
+Theorem 1: This theorem seems to claim that a proof system is complete, sound,
+and ZK. But, it is not clear what the *relation* is. What is the instance and
+witness? What is the joint property they must satisfy? I ask because it is not
+clear whether some artifacts in the protocol are part of the instance. For
+example, are the intermediate activations or their evaluations in the instance?
+And, as noted above, the proof sketch for ZK seems odd. It seems that there is
+not secret data, so ZK would be trivial.
+
+Theorem 2: This seems to be just a soundness claim. But again, the relation is
+not clearly stated, so it is not clear what this means.
+
+## Empirical security
+
+I did not find Section 6.3.1 useful. Security should be proved, not
+experimentally measured. In fact, I think Section 6.3.1 is actually slightly
+harmful because it might mislead the reader into thinking that experiments are a
+good way to evaluate the security of a cryptographic proof system. Of course, if
+for some special reason, experiments are useful in your setting, you should
+explain that reason.
+
+## Missing evaluation
+
+The paper chooses to not report end-to-end latency, and justifies the decision
+with this argument:
+
+> This paper quantifies protocol overhead as (i) serialization time and (ii)
+> coordinator–worker protocol payload volume during the proving phase, rather
+> than network propagation latency, which depends on deployment topology and
+> transient system conditions and is orthogonal to our protocol design. This
+> separation is particularly important for small models, where propagation
+> latency can dominate and obscure computation-centric effects; our focus is
+> there- fore on compute cost and protocol message sizes.
+
+I appreciate that end-to-end latency depends on many factors, such as network
+latency, which itself depends on many factors. Still, I think it should be
+reported. Latency is the primary concern in many applications. A potential user
+of this system would need to have an estimate for how much this system would
+increase their latency relative to unverified or centrally verified
+alternatives. An imperfect estimate is better than none at all.
+
+## Small issues
+
+iv, at "Open(": you give syntax for the PCS and then never use it.
+
+viii, at "random-oracle Fiat-Shamir model": the model is the "random-oracle
+model" and "Fiat-Shamir" is a protocol transformation, not a model.
+
+ix, at "Assume Fiat–Shamir is a random oracle": again, Fiat-Shamir is a
+transformation. It uses a hash function. You could say (informally) "assume the
+Fiat-Shamir hash function is a random-oracle", but it would be better to say "if
+the Fiat-Shamir hash function is modeled as a random-oracle..."
+
+Reasons to not accept the paper
+-------------------------------
+The role of zero knowledge is not clear.
+
+The paper is not well-written; much of the protocol is not clearly described.
+
+The theorems are not clear.
+
+End-to-end latency is not reported.
+
+Questions for the author response
+---------------------------------
+I assume that Equation (10) is proved with sumcheck. If so, the claim about
+$\mathbf{y}$ is reduced to one about $\mathbf{x}$ and also $W$. How does the
+user evaluate $\tilde W$ when checking an end-to-end proof?
+
+This paper (https://eprint.iacr.org/2025/118) reports on vulnerabilities that
+arise when applying Fiat-Shamir to the GKR proof system. Your proof system
+resembles GKR in many ways and uses Fiat-Shamir. Do you think your proof system
+is be vulnerable to an attack like this? (Note that this question is about
+standard model security, which is different than the paper's claims, which are
+in the ROM.)
+
+Overall merit
+-------------
+1. Reject
+
+Reviewer expertise
+------------------
+3. Knowledgeable
+
+Ethics considerations categories
+--------------------------------
+6. potential negative outcomes
+
+Ethics materials
+----------------
+1. an extensive set of stakeholders such that it is unlikely that any
+   stakeholders were omitted, including but not limited to the researchers
+   themselves, study participants (if applicable), and members of society
+   (including both those who might be traditionally considered as well as
+   those who might traditionally be overlooked) all possible stakeholders
+2. how those stakeholders might be impacted by the research process (likely
+   completed) and the publication of the research results (now or in the
+   future)
+3. mitigations taken for negative impacts to stakeholders
+4. how the decision to both do and publish the research were reached,
+   respectively?
+
+Ethics Committee Review Required
+--------------------------------
+6. No, I have no concerns about the research ethics or ethics analysis
+
+Open-science materials
+----------------------
+2. The paper does not make artifact relevant for the claimed contribution
+   available, but the omission is justified (e.g., because of ongoing
+   disclosure).
+
+
+* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
+
+
+Review #2158B
+===========================================================================
+
+Impact & Reasons to accept
+--------------------------
+* The paper tackles a relevant problem: distributing inference for ML models to improve resource consumption across multiple untrusted nodes, while preserving strong cryptographic guarantees on the correctness of the inference computation being distributed
+* The paper proposes a viable and sound solution to this relevant problem
+
+Limitations to add
+------------------
+None
+
+Constructive suggestions to improve the paper
+---------------------------------------------
+* Section 2.1 is already describing the proposed system using some cryptographic concepts (e.g., claims, MLEs, FS transcript) that are introduced later in preliminaries; therefore, I feel it’d be better to move this section after the preliminaries
+
+* The preliminaries are missing some references for the core cryptographic components employed in the protocol. For instance, I’d add references for the Fiat-Shamir transform and for the sumcheck protocol
+
+* The description of the PCS in the preliminaries could be more formal, specifying the semantics of all the inputs and the outputs for each algorithm of the PCS cryptographic primitive, and the security properties enabled by the PCS primitive
+
+* Add details on the specific CPUs employed for coordinator node and compute nodes in the experimental results
+
+* As far as I understood, the plots in Figure 4 show cumulative timings for all the runs, I think it’d be better to show the average proving time for each model rather than the cumulative one
+
+Reasons to not accept the paper
+-------------------------------
+* The proposed solution looks a bit straightforward to me: it basically relies on an existing framework for verifiable ML inference and shows how to split between multiple untrusted nodes. However, from my understanding there is no substantial change to the original cryptographic protocol: the computation steps are basically split among multiple nodes, but the nodes cannot run their proving steps simultaneously because they still require the coordinator to update the transcript with messages from previous proving steps
+
+* The paper doesn’t discuss the main limitation of the approach in my opinion, which is the sequential proving of the compute nodes
+
+Questions for the author response
+---------------------------------
+* The paper doesn’t mention how to deal with commitments to the witness-dependent values. For soundness, I believe that such commitments should be included in the transcript before generating challenges for proving, but the coordinator node cannot compute these commitments on its own given that it has no access to the full execution trace. So I’d like the authors to clarify (also in the paper) how these commitments are computed and included in the transcript in ZKDI
+
+* In section 3.2, it is mentioned that each boundary polynomial of a layer is bound to a PCS commitment. Does that mean that the inputs of all the layers (including linear layers) need to be committed? Because I think that wouldn’t be necessary in the centralized setting, so if this is the case, this looks to be a considerable overhead of the distributed solution against the centralized one
+
+* Could you elaborate more on where the 15% improvement over the centralized baseline actually comes from in terms of cryptographic operations? From my understanding, ZKDI does not reduce the amount of overall cryptographic operations that need to be done w.r.t. the centralized baseline, and basically all of these operations still need to be executed sequentially because of the transcript
+
+Overall merit
+-------------
+2. Weak reject
+
+Reviewer expertise
+------------------
+4. Expert
+
+Ethics considerations categories
+--------------------------------
+8. other
+
+Ethics materials
+----------------
+1. an extensive set of stakeholders such that it is unlikely that any
+   stakeholders were omitted, including but not limited to the researchers
+   themselves, study participants (if applicable), and members of society
+   (including both those who might be traditionally considered as well as
+   those who might traditionally be overlooked) all possible stakeholders
+2. how those stakeholders might be impacted by the research process (likely
+   completed) and the publication of the research results (now or in the
+   future)
+3. mitigations taken for negative impacts to stakeholders
+4. how the decision to both do and publish the research were reached,
+   respectively?
+
+Ethics Committee Review Required
+--------------------------------
+6. No, I have no concerns about the research ethics or ethics analysis
+
+Open-science materials
+----------------------
+3. The paper makes artifacts relevant for the claimed contribution
+   available, but not all the necessary artifacts are made available
+   [please provide details to the authors about what they need to add in
+   the text box below].
+
+Open-science comments
+---------------------
+The authors claimed in the open-science section that the artifacts include detailed instructions on how to check out the publicly available third-party components that are necessary to build and run the artifact, but couldn’t be included due to license restriction. However, I found no such a README in the main folder of the artifact. There are some README files in some sub-folders, but they are all written in non-English.
+
+------

@@ -1,0 +1,38 @@
+# Worker hosts configuration
+# One host per line
+# Lines starting with # are comments
+# 
+# For distributed experiments:
+# - S scale: needs 3 workers (first 3 lines)
+# - M scale: needs 6 workers (first 6 lines)
+# - L scale: needs 9 workers (all 9 lines)
+#
+# Format: hostname or IP address
+# SSH must be configured for passwordless access
+
+# Worker 0
+worker1.example.com
+
+# Worker 1
+worker2.example.com
+
+# Worker 2
+worker3.example.com
+
+# Worker 3 (M/L scale only)
+worker4.example.com
+
+# Worker 4 (M/L scale only)
+worker5.example.com
+
+# Worker 5 (M/L scale only)
+worker6.example.com
+
+# Worker 6 (L scale only)
+worker7.example.com
+
+# Worker 7 (L scale only)
+worker8.example.com
+
+# Worker 8 (L scale only)
+worker9.example.com

@@ -1,0 +1,600 @@
+version: 1
+suite:
+  name: cifar_cnn_family_full
+  output_dir: outputs
+  run_tag: cifar_cnn_full_v1
+  repeat: 1
+  seed: 42
+timeouts:
+  worker_register_s: 300
+  stage_ack_s: 300
+  execute_result_s: 1200
+cluster:
+  master_bind: 0.0.0.0:50060
+  workers:
+  - worker_id: 1
+    role: Normal
+    bind: 0.0.0.0:50061
+    master: MASTER_IP:50060
+    name: worker-1
+  - worker_id: 2
+    role: Normal
+    bind: 0.0.0.0:50062
+    master: MASTER_IP:50060
+    name: worker-2
+  - worker_id: 3
+    role: Normal
+    bind: 0.0.0.0:50063
+    master: MASTER_IP:50060
+    name: worker-3
+  - worker_id: 4
+    role: Normal
+    bind: 0.0.0.0:50064
+    master: MASTER_IP:50060
+    name: worker-4
+  - worker_id: 5
+    role: Normal
+    bind: 0.0.0.0:50065
+    master: MASTER_IP:50060
+    name: worker-5
+  - worker_id: 6
+    role: Normal
+    bind: 0.0.0.0:50066
+    master: MASTER_IP:50060
+    name: worker-6
+  - worker_id: 7
+    role: Normal
+    bind: 0.0.0.0:50067
+    master: MASTER_IP:50060
+    name: worker-7
+  - worker_id: 8
+    role: Normal
+    bind: 0.0.0.0:50068
+    master: MASTER_IP:50060
+    name: worker-8
+  - worker_id: 9
+    role: Normal
+    bind: 0.0.0.0:50069
+    master: MASTER_IP:50060
+    name: worker-9
+experiments:
+- name: equiv_cifar_cnn_S_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_S_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_S_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_S
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+- name: malicious_cifar_cnn_S
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_S.onnx
+    scale_label: S
+  distributed:
+    num_workers: 3
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Abnormal
+- name: equiv_cifar_cnn_M_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 6
+- name: equiv_cifar_cnn_M_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 6
+- name: equiv_cifar_cnn_M_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 6
+- name: perf_cifar_cnn_M
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 6
+- name: malicious_cifar_cnn_M
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_M.onnx
+    scale_label: M
+  distributed:
+    num_workers: 6
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Normal
+    - worker_id: 4
+      role: Normal
+    - worker_id: 5
+      role: Normal
+    - worker_id: 6
+      role: Abnormal
+- name: equiv_cifar_cnn_L_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 9
+- name: equiv_cifar_cnn_L_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 9
+- name: equiv_cifar_cnn_L_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 9
+- name: perf_cifar_cnn_L
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 9
+- name: malicious_cifar_cnn_L
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_L.onnx
+    scale_label: L
+  distributed:
+    num_workers: 9
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Normal
+    - worker_id: 4
+      role: Normal
+    - worker_id: 5
+      role: Normal
+    - worker_id: 6
+      role: Normal
+    - worker_id: 7
+      role: Normal
+    - worker_id: 8
+      role: Normal
+    - worker_id: 9
+      role: Abnormal
+- name: equiv_cifar_cnn_WS_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_WS_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_WS_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_WS
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+- name: malicious_cifar_cnn_WS
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_WS.onnx
+    scale_label: WS
+  distributed:
+    num_workers: 3
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Abnormal
+- name: equiv_cifar_cnn_WM_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 6
+- name: equiv_cifar_cnn_WM_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 6
+- name: equiv_cifar_cnn_WM_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 6
+- name: perf_cifar_cnn_WM
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 6
+- name: malicious_cifar_cnn_WM
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_WM.onnx
+    scale_label: WM
+  distributed:
+    num_workers: 6
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Normal
+    - worker_id: 4
+      role: Normal
+    - worker_id: 5
+      role: Normal
+    - worker_id: 6
+      role: Abnormal
+- name: equiv_cifar_cnn_WL_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 9
+- name: equiv_cifar_cnn_WL_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 9
+- name: equiv_cifar_cnn_WL_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 9
+- name: perf_cifar_cnn_WL
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 9
+- name: malicious_cifar_cnn_WL
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_WL.onnx
+    scale_label: WL
+  distributed:
+    num_workers: 9
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Normal
+    - worker_id: 4
+      role: Normal
+    - worker_id: 5
+      role: Normal
+    - worker_id: 6
+      role: Normal
+    - worker_id: 7
+      role: Normal
+    - worker_id: 8
+      role: Normal
+    - worker_id: 9
+      role: Abnormal
+- name: equiv_cifar_cnn_ES_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_ES_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: equiv_cifar_cnn_ES_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: perf_cifar_cnn_ES
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+- name: malicious_cifar_cnn_ES
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_ES.onnx
+    scale_label: ES
+  distributed:
+    num_workers: 3
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Abnormal
+- name: equiv_cifar_cnn_EM_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 6
+- name: equiv_cifar_cnn_EM_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 6
+- name: equiv_cifar_cnn_EM_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 6
+- name: perf_cifar_cnn_EM
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 6
+- name: malicious_cifar_cnn_EM
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_EM.onnx
+    scale_label: EM
+  distributed:
+    num_workers: 6
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Normal
+    - worker_id: 4
+      role: Normal
+    - worker_id: 5
+      role: Normal
+    - worker_id: 6
+      role: Abnormal
+- name: equiv_cifar_cnn_EL_1
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 9
+- name: equiv_cifar_cnn_EL_2
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 9
+- name: equiv_cifar_cnn_EL_3
+  kind: equivalence
+  mode: both
+  model:
+    type: CNN
+    path: models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 9
+- name: perf_cifar_cnn_EL
+  kind: performance
+  mode: both
+  repeat: 10
+  model:
+    type: CNN
+    path: models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 9
+- name: malicious_cifar_cnn_EL
+  kind: malicious
+  mode: distributed
+  repeat: 100
+  model:
+    type: CNN
+    path: models/cifar_cnn_EL.onnx
+    scale_label: EL
+  distributed:
+    num_workers: 9
+    workers:
+    - worker_id: 1
+      role: Normal
+    - worker_id: 2
+      role: Normal
+    - worker_id: 3
+      role: Normal
+    - worker_id: 4
+      role: Normal
+    - worker_id: 5
+      role: Normal
+    - worker_id: 6
+      role: Normal
+    - worker_id: 7
+      role: Normal
+    - worker_id: 8
+      role: Normal
+    - worker_id: 9
+      role: Abnormal

@@ -1,0 +1,306 @@
+# ZKML Localhost Malicious Test Suite
+# 
+# Malicious node detection test for local multi-process testing (3 workers)
+# Worker 2 is configured as Abnormal to test detection capability
+#
+# Usage:
+#   Master: zkml-master --suite example_suite_localhost_malicious.yaml
+#   Worker: zkml-worker --suite example_suite_localhost_malicious.yaml (repeat 3 times with different ZKML_BIND_ADDR)
+#
+# IMPORTANT: This suite MUST run separately from normal experiments because
+# worker roles are fixed at startup (cannot change per-experiment).
+
+version: 1
+
+# Suite metadata
+suite:
+  name: "localhost_malicious"
+  output_dir: "outputs"
+  run_tag: "malicious_v1"
+  repeat: 1
+  seed: 42
+
+# Timeout configuration
+timeouts:
+  worker_register_s: 120
+  stage_ack_s: 120
+  execute_result_s: 600
+
+# Cluster configuration for localhost (worker 2 is Abnormal)
+cluster:
+  master_bind: "127.0.0.1:43111"
+  workers:
+    - worker_id: 1
+      role: "Normal"
+      bind: "127.0.0.1:43121"
+      master: "127.0.0.1:43111"
+      name: "worker-1"
+    - worker_id: 2
+      role: "Abnormal"  # ← Malicious worker
+      bind: "127.0.0.1:43122"
+      master: "127.0.0.1:43111"
+      name: "worker-2-malicious"
+    - worker_id: 3
+      role: "Normal"
+      bind: "127.0.0.1:43123"
+      master: "127.0.0.1:43111"
+      name: "worker-3"
+
+# Experiment definitions (only malicious detection tests)
+experiments:
+  # ========== MNIST MLP Models ==========
+  - name: "malicious_mnist_mlp_S_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_mnist_mlp_M_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_M.onnx"
+      scale_label: "M"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_mnist_mlp_L_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "MLP"
+      path: "assets/models/mnist_mlp_L.onnx"
+      scale_label: "L"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  # ========== MNIST CNN (LeNet) Models ==========
+  - name: "malicious_mnist_cnn_S_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/mnist_cnn_lenet_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_mnist_cnn_M_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/mnist_cnn_lenet_M.onnx"
+      scale_label: "M"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_mnist_cnn_L_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/mnist_cnn_lenet_L.onnx"
+      scale_label: "L"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  # ========== CIFAR CNN Models ==========
+  - name: "malicious_cifar_cnn_S_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_M_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_M.onnx"
+      scale_label: "M"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_cnn_L_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_cnn_L.onnx"
+      scale_label: "L"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  # ========== CIFAR VGG Models ==========
+  - name: "malicious_cifar_vgg_S_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_vgg_tiny_nopad_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_vgg_M_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_vgg_tiny_nopad_M.onnx"
+      scale_label: "M"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  # ========== CIFAR AlexNet Models ==========
+  - name: "malicious_cifar_alexnet_S_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_alexnet_lite_nopad_S.onnx"
+      scale_label: "S"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_alexnet_M_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_alexnet_lite_nopad_M.onnx"
+      scale_label: "M"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
+
+  - name: "malicious_cifar_alexnet_L_3w"
+    kind: "malicious"
+    mode: "distributed"
+    repeat: 10
+    model:
+      type: "CNN"
+      path: "assets/models/cifar_alexnet_lite_nopad_L.onnx"
+      scale_label: "L"
+    distributed:
+      num_workers: 3
+      workers:
+        - worker_id: 1
+          role: "Normal"
+        - worker_id: 2
+          role: "Abnormal"
+        - worker_id: 3
+          role: "Normal"
